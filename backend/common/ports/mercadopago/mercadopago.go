@@ -108,7 +108,7 @@ func (g *Gateway) CreateSubscription(req infrastructure.NewSubscription) (*infra
 		},
 	})
 	if err != nil {
-		return nil, opaque(err)
+		return nil, fmt.Errorf("Failed mercadopago request with BackURL %s: %w", req.BackURL, opaque(err))
 	}
 	if out == nil || out.ID == "" || out.InitPoint == "" {
 		return nil, fmt.Errorf("Mercado Pago returned no subscription")
