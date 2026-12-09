@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -94,7 +95,7 @@ func (g *Gateway) CreateSubscription(req infrastructure.NewSubscription) (*infra
 		ctx = requestoptions.WithIdempotencyKey(ctx, req.Key)
 	}
 
-	out, err := g.preapprovals.Create(ctx, preapproval.Request{
+	body := preapproval.Request{
 		Reason:            req.Reason,
 		ExternalReference: req.ExternalReference,
 		PayerEmail:        req.PayerEmail,
@@ -106,13 +107,27 @@ func (g *Gateway) CreateSubscription(req infrastructure.NewSubscription) (*infra
 			TransactionAmount: float64(req.AmountARS),
 			CurrencyID:        CURRENCY,
 		},
-	})
+	}
+	// DEBUG: remove once the subscribe 400 is understood.
+	log.Printf("mercadopago debug: create preapproval: reason=%q external_reference=%q payer_email=%q back_url=%q amount=%v currency=%s idempotency_key=%q",
+		body.Reason, body.ExternalReference, body.PayerEmail, body.BackURL, body.AutoRecurring.TransactionAmount, body.AutoRecurring.CurrencyID, req.Key)
+
+	out, err := g.preapprovals.Create(ctx, body)
 	if err != nil {
-		return nil, fmt.Errorf("Failed mercadopago request with BackURL %s: %w", req.BackURL, opaque(err))
+		var respErr *mperror.ResponseError
+		if errors.As(err, &respErr) {
+			log.Printf("mercadopago debug: create preapproval failed: status=%d message=%s x-request-id=%q",
+				respErr.StatusCode, respErr.Message, respErr.Headers.Get("X-Request-Id"))
+		} else {
+			log.Printf("mercadopago debug: create preapproval failed (%T): %v", err, err)
+		}
+		return nil, fmt.Errorf("Mercado Pago create preapproval: %w", err)
 	}
 	if out == nil || out.ID == "" || out.InitPoint == "" {
+		log.Printf("mercadopago debug: create preapproval answered without subscription: %+v", out)
 		return nil, fmt.Errorf("Mercado Pago returned no subscription")
 	}
+	log.Printf("mercadopago debug: create preapproval ok: id=%s status=%s init_point=%s", out.ID, out.Status, out.InitPoint)
 	return subscription(out), nil
 }
 
