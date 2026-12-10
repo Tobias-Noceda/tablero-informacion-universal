@@ -1,5 +1,6 @@
 % !TEX root = ../main.tex
 \chapter{Diseño de Alto Nivel}
+\label{chap:alto_nivel}
 
 \section{Arquitectura general del sistema}
 El sistema sigue una arquitectura cliente-servidor, y está particionado en 4 componentes lógicos propietarios y 5 servicios: Un frontend desarrollado en SvelteKit \cite{sveltekit_docs}, un backend en GoLang \cite{go_docs}, un módulo de actualizaciones realtime en NodeJS \cite{nodejs_docs}, un servidor MCP con xMCP \cite{xmcp_docs} en NodeJS, una base de datos no relacional de documentos, una base de datos key-value, un servidor STUN, un proveedor de mailing y un proveedor de pagos.
@@ -104,7 +105,7 @@ La Tabla~\ref{tab:decisiones} resume las decisiones que más condicionan al sist
 \subsection{Ediciones simultáneas}
 Cuando dos personas modifican un tablero al mismo tiempo, el sistema aplica la política de última escritura: prevalece el último cambio recibido. Cada operación modifica únicamente los campos que cambian, en una sola actualización de MongoDB, por lo que dos personas que editan tarjetas distintas no se pisan. Si ambas mueven la misma tarjeta, queda en una de las dos posiciones y todos los miembros ven la misma.
 
-Se consideró utilizar estructuras de datos replicadas sin conflictos (CRDT), habituales en los editores de texto colaborativos. Se descartaron porque resuelven la fusión de ediciones sobre un mismo contenido, mientras que en un tablero los cambios son valores independientes, como una posición o un color, para los que conservar el último es un resultado aceptable. La consecuencia es que, si dos personas editan a la vez la configuración de una misma tarjeta, el cambio de la primera puede perderse sin aviso. Las pruebas de este comportamiento se presentan en la Sección~\ref{sec:pruebas_concurrencia}.
+Se consideró utilizar estructuras de datos replicadas sin conflictos (CRDT) \cite{shapiro2011}, una técnica que permite combinar ediciones simultáneas e incluso trabajar sin conexión \cite{kleppmann2019}. Se descartaron porque resuelven la fusión de ediciones sobre un mismo contenido, mientras que en un tablero los cambios son valores independientes, como una posición o un color, para los que conservar el último es un resultado aceptable. La consecuencia es que, si dos personas editan a la vez la configuración de una misma tarjeta, el cambio de la primera puede perderse sin aviso. Las pruebas de este comportamiento se presentan en la Sección~\ref{sec:pruebas_concurrencia}.
 
 \section{Flujos de información}
 A continuación se describen los principales flujos de información que atraviesan los servicios del sistema, representados mediante diagramas de secuencia.

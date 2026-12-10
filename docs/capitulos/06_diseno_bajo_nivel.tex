@@ -1,5 +1,6 @@
 % !TEX root = ../main.tex
 \chapter{Diseño de Bajo Nivel}
+\label{chap:bajo_nivel}
 
 Siguiendo una arquitectura hexagonal, se desarrolló una capa de servicios que concentra los casos de uso del dominio y depende únicamente de puertos definidos como interfaces, mientras que los adaptadores de infraestructura proveen las implementaciones concretas de esos puertos. Esta separación es la que permite cumplir el RNF-04, ya que habilita incorporar nuevas integraciones o reemplazar tecnologías subyacentes sin alterar la lógica de negocio.
 

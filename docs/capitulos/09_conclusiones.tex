@@ -31,7 +31,7 @@ El proyecto se propuso desarrollar una aplicación web que reúna en tableros vi
 \endgroup
 
 \section{Aportes}
-El principal aporte del proyecto es reunir en una misma herramienta tres capacidades que suelen encontrarse por separado: un lienzo con relaciones explícitas, tarjetas que consultan fuentes externas con credenciales protegidas, y un acceso para agentes cuyas memorias el usuario puede ver y corregir.
+El principal aporte del proyecto es reunir en una misma herramienta tres capacidades que, entre las alternativas analizadas, se encontraron por separado (Capítulo~\ref{chap:estado_arte}): un lienzo con relaciones explícitas, tarjetas que consultan fuentes externas con credenciales protegidas, y un acceso para agentes cuyas memorias el usuario puede ver y corregir.
 
 Desde el punto de vista técnico, se destacan:
 \begin{itemize}
@@ -46,6 +46,7 @@ Las pruebas también produjeron mejoras concretas. Las de concurrencia, segurida
 \begin{itemize}
   \item \textbf{Capacidad.} La cantidad de usuarios que soporta el sistema en producción es una estimación teórica y no se comprobó con una prueba de carga (Sección~\ref{sec:capacidad}).
   \item \textbf{Mediciones.} Las de rendimiento se realizaron una sola vez y desde una única máquina, y la disponibilidad se midió durante 18 días.
+  \item \textbf{Beneficio para el usuario.} No se midió cuánto tiempo ahorra un tablero frente a reunir la misma información con las herramientas habituales.
   \item \textbf{Memoria de agentes.} Se comprobó que las herramientas funcionan, pero no se comparó el desempeño de un agente con y sin esta memoria.
   \item \textbf{Dependencia de terceros.} Las tarjetas dependen de la disponibilidad y de los límites de uso de las APIs que consultan.
   \item \textbf{Inicio de sesión y Redis.} Si Redis no está disponible no es posible iniciar sesión, y las tarjetas demoran unos 5 segundos más en responder.
@@ -55,7 +56,7 @@ Las pruebas también produjeron mejoras concretas. Las de concurrencia, segurida
 \section{Trabajo futuro}
 Las líneas de continuidad se ordenan según su prioridad:
 \begin{enumerate}
-  \item \textbf{Evaluar la memoria de agentes} con un conjunto de consultas, comparando las respuestas con y sin memoria persistente.
+  \item \textbf{Evaluar la memoria de agentes} con un conjunto de consultas, comparando las respuestas con y sin memoria persistente, a partir de los criterios de LoCoMo \cite{maharana2024} y LongMemEval \cite{wu2024}.
   \item \textbf{Reducir la dependencia de Redis}, acortando la espera cuando no responde y permitiendo el inicio de sesión sin él.
   \item \textbf{Validar la capacidad} con una prueba de carga coordinada con el proveedor, antes de crecer en cantidad de usuarios.
   \item \textbf{Exportar un tablero y compartirlo mediante un enlace público} de solo lectura, la parte del RF-13 que no se implementó.

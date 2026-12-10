@@ -1,5 +1,6 @@
 % !TEX root = ../main.tex
 \chapter{Requerimientos del Proyecto}
+\label{chap:requerimientos}
 
 \section{Descripción general de la aplicación}
 El sistema es una aplicación web de tableros inteligentes que permite a los usuarios organizar información proveniente de múltiples fuentes en un único espacio visual, flexible y personalizable. Su unidad básica es la tarjeta, un componente visual que puede contener tanto información estática ingresada por el usuario como datos dinámicos obtenidos en tiempo real desde APIs externas u otras fuentes configurables.
@@ -73,7 +74,7 @@ A continuación se detalla el listado de requisitos no funcionales de la aplicac
     \midrule
     RNF-01 & El 95~\% de los cambios de un tablero debe llegar a los demás miembros conectados en menos de 2 segundos & Performance \\
     RNF-02 & Las credenciales de APIs externas deben almacenarse cifradas, y su valor no debe devolverse al cliente después de guardarlo & Seguridad \\
-    RNF-03 & Al menos el 80~\% de los usuarios sin conocimientos técnicos debe completar sin ayuda las tareas UX-01 a UX-03, con un puntaje promedio de al menos 68 en la escala SUS & Usabilidad \\
+    RNF-03 & Al menos el 80~\% de los usuarios sin conocimientos técnicos debe completar sin ayuda las tareas UX-01 a UX-03, con un puntaje promedio de al menos 68 en la escala SUS \cite{brooke1996} & Usabilidad \\
     RNF-04 & Una nueva integración debe poder incorporarse al catálogo sin modificar ni desplegar código & Extensibilidad \\
     RNF-05 & La aplicación debe funcionar en los motores Chromium, Firefox y WebKit, y un tablero debe poder consultarse desde un teléfono & Compatibilidad \\
     RNF-06 & El servidor MCP debe poder utilizarse desde un cliente estándar del protocolo, sin adaptaciones & Interoperabilidad \\

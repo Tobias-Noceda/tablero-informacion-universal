@@ -1,0 +1,94 @@
+% !TEX root = ../main.tex
+\chapter{Estado del Arte}
+\label{chap:estado_arte}
+
+Existen en el mercado distintas herramientas que resuelven parte del problema descrito. Este capítulo analiza primero las que organizan información en forma visual o muestran datos externos, y luego las que dan memoria a los agentes de inteligencia artificial. La comparación se basa en la documentación oficial de cada producto, consultada en diciembre de 2026, y distingue lo que la herramienta ofrece de forma nativa de lo que requiere una extensión o un desarrollo.
+
+\section{Organización visual y datos externos}
+\begin{itemize}
+  \item \textbf{Notion:} Permite generar wikis estructuradas con bases de datos relacionales \cite{notion_about}. Es excelente para la documentación jerarquizada y la colaboración en equipo. Las relaciones se establecen entre elementos de distintas bases de datos, como una propiedad más \cite{notion_relations}, y no sobre un lienzo libre. Puede sincronizar datos de un conjunto de servicios, como Jira o GitHub, en una sola dirección \cite{notion_sync}.
+  \item \textbf{Miro:} Pizarra visual colaborativa, similar a FigJam \cite{yamashita2021} y Mural \cite{mural_brainstorming}, orientada al brainstorming y la diagramación libre. Sus conectores admiten texto, por lo que pueden nombrar una relación \cite{miro_connectors}. Las \textit{app cards} muestran información de otras herramientas, pero mantenerla sincronizada requiere que alguien desarrolle la integración \cite{miro_appcards}.
+  \item \textbf{Trello:} Plataforma de gestión de tareas basada en el modelo Kanban, organizada en tableros, listas y tarjetas \cite{trello_about}. Es excelente para el seguimiento de flujos de trabajo gracias a su simplicidad, pero las tarjetas se agrupan en listas y no se conectan entre sí sobre un lienzo. Las extensiones (Power-Ups) pueden mostrar en una tarjeta datos que se actualizan periódicamente, mediante una función que debe programarse \cite{trello_badges}.
+  \item \textbf{Kumu y Gephi:} Son herramientas de visualización y análisis de redes. Gephi está orientado al análisis de grafos \cite{ouestware2025}. Kumu permite construir mapas de relaciones y alimentarlos desde una planilla de Google, cuyos cambios se reflejan al recargar la página; en ese caso, los elementos no pueden editarse desde Kumu \cite{kumu_sheets}.
+  \item \textbf{Obsidian Canvas:} Lienzo para conectar notas, archivos y páginas web mediante líneas con nombre y color \cite{obsidian_canvas}. Es la alternativa más cercana en cuanto a la representación de relaciones. Las tarjetas muestran una página web completa, pero no extraen un dato puntual de una API.
+  \item \textbf{Grafana:} Plataforma de visualización y monitoreo. Es la alternativa más cercana en cuanto a los datos: el complemento Infinity consulta APIs en JSON, XML o HTML, con distintos métodos de autenticación y transformaciones \cite{grafana_infinity}, y el panel Canvas permite conectar elementos entre sí \cite{grafana_canvas}. Está pensada para tableros de monitoreo, y solo un administrador de la organización puede agregar fuentes de datos \cite{grafana_datasources}.
+\end{itemize}
+
+La Tabla~\ref{tab:comparacion_herramientas} compara estas alternativas.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.35}
+  \newcolumntype{L}[1]{>{\raggedright\arraybackslash\hsize=#1\hsize}X}
+  \rowcolors{2}{gray!7}{white}
+  \begin{tabularx}{\textwidth}{>{\bfseries}L{0.68} L{1.0} L{1.12} L{1.12} L{1.08}}
+    \toprule
+    \rowcolor{gray!18}
+    \textbf{Herramienta} & \textbf{Relaciones sobre un lienzo} & \textbf{Datos externos, nativo} & \textbf{Datos externos, con extensión o desarrollo} & \textbf{Acceso para agentes} \\
+    \midrule
+    Notion & No; propiedades entre bases de datos & Servicios determinados, como Jira y GitHub & API pública & Servidor MCP oficial \cite{notion_mcp} \\
+    Miro & Sí, conectores con texto & No se documenta para una API cualquiera & App cards, con un servidor propio & Servidor MCP oficial \cite{miro_mcp} \\
+    Trello & No & No se documenta para una API cualquiera & Power-Ups, con código propio & API REST \\
+    Kumu & Sí, grafo & Planillas de Google, al recargar & --- & No se encontró documentación \\
+    Obsidian Canvas & Sí, líneas con nombre y color & Páginas web completas & Complementos & Archivos locales en formato abierto \\
+    Grafana & Sí, en el panel Canvas & Fuentes de datos de monitoreo & Cualquier API, con el complemento Infinity & Servidor MCP oficial \cite{grafana_mcp} \\
+    \midrule
+    \rowcolor{blue!8}
+    Este proyecto & Sí, hilos con nombre, dirección y color & Cualquier API en JSON o HTML, configurable por cada usuario & No lo requiere & Servidor MCP propio \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Comparación de herramientas de organización visual y de datos externos}
+  \label{tab:comparacion_herramientas}
+\end{table}
+
+\section{Grafos de conocimiento personal}
+Los grafos de información personal (PKGs) son una representación estructurada de información sobre entidades relacionadas personalmente con un individuo, como personas, lugares, objetos y eventos \cite{velitchkov2023}. Buena parte de los trabajos sobre el tema se limita a un estudio teórico, o a un número finito de entidades \cite{new2026, pavlyshyn2024, rasmus2024}.
+
+En 2019, dos investigadores de Google publicaron un artículo sobre los PKG, en el cual incluían ilustraciones de escenarios donde un asistente virtual podría beneficiarse del uso de un grafo de conocimiento para contestar consultas complejas de manera más personalizada y con mayor precisión \cite{balog2019}. Con los avances de la inteligencia artificial en los últimos años, esos escenarios pasaron a ser realizables.
+
+\section{Inteligencia artificial y memoria de agentes}
+Los asistentes basados en LLMs no conservan por sí mismos memoria entre conversaciones, por lo que todo lo que conocen del usuario debe incluirse en el contexto de cada consulta. Para resolverlo se propusieron distintas técnicas, como la generación aumentada por recuperación (RAG), que agrega al contexto fragmentos relevantes de una base \cite{lewis2020}, la gestión jerárquica de la memoria, que mueve información entre el contexto y un almacenamiento de largo plazo \cite{packer2023}, el registro de experiencias que el agente recupera y resume \cite{park2023}, y las memorias basadas en grafos de conocimiento, que retoman la idea de los PKG \cite{rasmussen2025}.
+
+Para medir si estas técnicas funcionan se publicaron conjuntos de evaluación con conversaciones extensas, como LoCoMo \cite{maharana2024} y LongMemEval \cite{wu2024}, que verifican si el sistema recupera un dato, combina varias sesiones y reconoce cuándo la información cambió.
+
+Por su parte, el Model Context Protocol (MCP) define una forma estándar para que un agente acceda a herramientas y fuentes de datos externas \cite{mcp_intro}. Sobre él se construyeron soluciones de memoria que no dependen de un asistente en particular:
+\begin{itemize}
+  \item \textbf{Servidor de memoria de referencia de MCP:} Guarda entidades, relaciones y observaciones en un grafo local \cite{mcp_memory}. Es la propuesta más parecida en cuanto al modelo, aunque no incluye una interfaz para que el usuario recorra el grafo.
+  \item \textbf{OpenMemory:} Comparte memorias entre distintos clientes MCP y ofrece un panel para verlas y administrarlas \cite{openmemory}.
+  \item \textbf{Memoria de los asistentes:} Claude \cite{claude_memory} y ChatGPT \cite{chatgpt_memory} generan su propia memoria a partir de las conversaciones, y permiten revisarla y corregirla desde su configuración.
+\end{itemize}
+
+La Tabla~\ref{tab:comparacion_memoria} compara estas soluciones con la propuesta de este proyecto, en la que cada memoria es una tarjeta que el usuario puede ver, editar y relacionar con cualquier otra.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.35}
+  \newcolumntype{M}[1]{>{\raggedright\arraybackslash\hsize=#1\hsize}X}
+  \rowcolors{2}{gray!7}{white}
+  \begin{tabularx}{\textwidth}{>{\bfseries}M{0.9} M{1.0} M{1.0} M{1.1} M{1.0}}
+    \toprule
+    \rowcolor{gray!18}
+    \textbf{Solución} & \textbf{Uso desde distintos asistentes} & \textbf{Relaciones entre memorias} & \textbf{Revisión por parte del usuario} & \textbf{Datos que se actualizan solos} \\
+    \midrule
+    Memoria de Claude y ChatGPT & No, propia de cada servicio & No se documentan & Sí, en la configuración & No se documentan \\
+    Servidor de memoria de MCP & Sí, mediante MCP & Sí, con nombre & Sin interfaz propia & No \\
+    OpenMemory & Sí, mediante MCP & No se documentan & Sí, en un panel & No se documentan \\
+    \midrule
+    \rowcolor{blue!8}
+    Este proyecto & Sí, mediante MCP & Sí, con nombre y dirección & Sí, en el tablero, junto con otras personas & Sí, memorias que consultan una fuente externa \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Comparación de soluciones de memoria para agentes}
+  \label{tab:comparacion_memoria}
+\end{table}
+
+\section{Necesidad identificada}
+Las capacidades que busca reunir este proyecto existen por separado. Los lienzos resuelven las relaciones, pero para mostrar un dato externo dependen de integraciones determinadas o de un desarrollo. Las herramientas de monitoreo consultan cualquier API, pero están pensadas para equipos técnicos con un administrador. Las memorias para agentes pueden revisarse, pero como una lista o un resumen, separadas de la información con la que trabaja el usuario.
+
+Entre las alternativas analizadas no se encontró una que combine, sin necesidad de programar, un lienzo con relaciones explícitas, tarjetas que cualquier usuario puede conectar a una API con sus propias credenciales, colaboración en tiempo real y memorias de agentes que se ven y se corrigen en el mismo espacio. El proyecto se propone cubrir esa combinación.
+
+Comprobar que esta combinación aporta una mejora requiere dos evaluaciones: comparar el tiempo y los errores al reunir información con las herramientas habituales y con un tablero, y comparar las respuestas de un agente con y sin esta memoria. Ambas se retoman en el Capítulo~\ref{chap:conclusiones}.
