@@ -47,7 +47,7 @@ export function clientAddress(): string {
 
 export type Account = { name: string; email: string; id: string; token: string; address: string };
 
-async function api(
+export async function api(
 	method: string,
 	route: string,
 	body?: unknown,
@@ -68,17 +68,20 @@ async function api(
 	return text ? JSON.parse(text) : undefined;
 }
 
-// The verification link the backend logged for email.
-export async function verificationToken(email: string): Promise<string> {
+// The last mail with that link the backend logged for email.
+export async function mailTo(email: string, link: 'verify' | 'reset') {
 	for (let attempt = 0; attempt < 30; attempt++) {
 		const logs = compose('logs', 'backend', '--since', '5m', '--no-log-prefix');
 		const at = logs.lastIndexOf(`mail to ${email}:`);
-		const token = at >= 0 && logs.slice(at).match(/verify\?token=([\w-]+)/)?.[1];
-		if (token) return token;
+		const text = at >= 0 ? logs.slice(at) : '';
+		const token = text.match(new RegExp(String.raw`/${link}\?token=([\w-]+)`))?.[1];
+		if (token) return { text, token };
 		await new Promise((resolve) => setTimeout(resolve, 300));
 	}
-	throw new Error(`no verification mail for ${email} in the backend log`);
+	throw new Error(`no ${link} mail for ${email} in the backend log`);
 }
+
+export const verificationToken = async (email: string) => (await mailTo(email, 'verify')).token;
 
 // A new, verified account, on the plan given (free by default).
 export async function account(
@@ -132,10 +135,20 @@ export async function signIn(page: Page, who: Account) {
 }
 
 export const boards = {
-	create: (who: Account, name: string) => api('POST', '/boards', { name }, who.token),
+	create: (who: Account, name: string, org?: string) =>
+		api('POST', '/boards', { name, org }, who.token),
 	get: (who: Account, id: string) => api('GET', `/boards/${id}`, undefined, who.token),
 	share: (who: Account, id: string, email: string, role: 'editor' | 'viewer') =>
-		api('PUT', `/boards/${id}/members`, { email, role }, who.token)
+		api('PUT', `/boards/${id}/members`, { email, role }, who.token),
+	link: (who: Account, id: string, source: string, target: string) =>
+		api('POST', `/boards/${id}/strands`, { source, target }, who.token)
+};
+
+export const orgs = {
+	create: (who: Account, name: string) => api('POST', '/orgs', { name }, who.token),
+	get: (who: Account, id: string) => api('GET', `/orgs/${id}`, undefined, who.token),
+	add: (who: Account, id: string, email: string, role: 'admin' | 'member') =>
+		api('PUT', `/orgs/${id}/members`, { email, role }, who.token)
 };
 
 export const cards = {
@@ -164,3 +177,11 @@ export const cards = {
 	move: (who: Account, id: string, x: number, y: number) =>
 		api('PATCH', `/post-its/${id}/position`, { x, y }, who.token)
 };
+
+// Logs into the fake identity provider (docker-compose.e2e.yaml), which takes
+// any subject and the claims its token should carry.
+export async function consent(page: Page, subject: string, claims: Record<string, unknown> = {}) {
+	await page.locator('input[name="username"]').fill(subject);
+	await page.locator('textarea[name="claims"]').fill(JSON.stringify(claims));
+	await page.locator('input[type="submit"], button[type="submit"]').first().click();
+}

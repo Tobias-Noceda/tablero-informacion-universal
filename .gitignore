@@ -36,3 +36,6 @@ go.work.sum
 
 # Backend binary built by the Vercel buildCommand (or a local go build -o server)
 /backend/server
+
+# Counters an instrumented backend writes during the end-to-end tests
+/backend/coverage/

@@ -1,0 +1,44 @@
+# What the end-to-end tests add to the Docker stack (see e2e/README.md), on
+# top of perf's overlay and its fake data source:
+#
+#   docker compose -f docker-compose.yaml -f perf/docker-compose.perf.yaml -f frontend/e2e/docker-compose.e2e.yaml up -d --build
+#
+# Paths are relative to the first file (the repository root).
+
+services:
+  backend:
+    build:
+      args:
+        GO_BUILD_FLAGS: '-cover -covermode=atomic -tags=coverage'
+    # The coverage folder belongs to whoever runs Docker.
+    user: '0'
+    # Set here on purpose, over the root .env: a real mail key there would
+    # mail every test account.
+    environment:
+      GOCOVERDIR: /coverage
+      MONGO_DATABASE: &database ${E2E_MONGO_DATABASE:-e2e_ui}
+      AUTH_COOKIE_SECURE: 'false'
+      RESEND_API_KEY: ''
+      MAIL_FROM: ''
+      MP_ACCESS_TOKEN: ''
+      GOOGLE_ISSUER: http://203.0.113.11:8080/google
+      GOOGLE_SIGNIN_CLIENT_ID: tiu-e2e
+      GOOGLE_SIGNIN_CLIENT_SECRET: tiu-e2e-secret
+    volumes:
+      - ./backend/coverage:/coverage
+
+  realtime:
+    environment:
+      MONGO_DATABASE: *database
+
+  # Plays Google and any other OAuth2 provider. The backend reaches it on an
+  # address the SSRF guard lets through, like perf's data source; the browser
+  # gets to the same address through the port published on loopback
+  # (playwright.config.ts).
+  identity:
+    image: ghcr.io/navikt/mock-oauth2-server:2.1.10
+    ports:
+      - '127.0.0.1:8898:8080'
+    networks:
+      perf_source:
+        ipv4_address: 203.0.113.11
