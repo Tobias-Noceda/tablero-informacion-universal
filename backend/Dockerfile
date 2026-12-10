@@ -7,7 +7,9 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o /app/server .
+# Extra flags for a test build (frontend/e2e/docker-compose.e2e.yaml).
+ARG GO_BUILD_FLAGS=""
+RUN CGO_ENABLED=0 GOOS=linux go build $GO_BUILD_FLAGS -ldflags="-w -s" -o /app/server .
 
 FROM alpine:3.21
 

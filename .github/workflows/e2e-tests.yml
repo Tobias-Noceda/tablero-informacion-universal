@@ -22,8 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # A throwaway stack: generated secrets, mails to the log (no Resend key),
-      # a database of its own and plain-HTTP cookies on localhost.
+      # A throwaway stack with generated secrets; the e2e overlay sets the rest.
       - name: Write the stack's .env
         run: |
           key() { head -c 32 /dev/urandom | base64; }
@@ -31,15 +30,14 @@ jobs:
             echo "MONGO_INITDB_ROOT_USERNAME=e2e"
             echo "MONGO_INITDB_ROOT_PASSWORD=$(head -c 16 /dev/urandom | xxd -p)"
             echo "REDIS_PASSWORD=$(head -c 16 /dev/urandom | xxd -p)"
-            echo "MONGO_DATABASE=e2e_ui"
             echo "SECRETS_MASTER_KEYS=1:$(key)"
             echo "AUTH_SIGNING_KEYS=e2e:$(key)"
-            echo "AUTH_COOKIE_SECURE=false"
           } > .env
 
-      # With perf's overlay: the fake data source the card tests fetch.
+      # perf's overlay brings the fake data source the card tests fetch, the
+      # e2e one a fake identity provider and a backend that counts coverage.
       - name: Start the stack
-        run: docker compose -f docker-compose.yaml -f perf/docker-compose.perf.yaml up -d --build
+        run: docker compose -f docker-compose.yaml -f perf/docker-compose.perf.yaml -f frontend/e2e/docker-compose.e2e.yaml up -d --build
 
       - name: Wait for the backend
         run: |
@@ -69,9 +67,28 @@ jobs:
         working-directory: frontend
         run: pnpm test:e2e
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      # The backend writes its counters when it stops.
+      - name: Backend coverage
+        run: |
+          docker compose -f docker-compose.yaml -f perf/docker-compose.perf.yaml -f frontend/e2e/docker-compose.e2e.yaml stop backend
+          cd backend
+          go tool covdata textfmt -i=coverage -o e2e.out
+          {
+            echo '### Backend coverage of the end-to-end tests'
+            echo '```'
+            go tool cover -func=e2e.out | tail -1
+            go tool covdata percent -i=coverage
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Stack logs
         if: failure()
-        run: docker compose -f docker-compose.yaml -f perf/docker-compose.perf.yaml logs --no-color --tail 200 backend realtime alb source
+        run: docker compose -f docker-compose.yaml -f perf/docker-compose.perf.yaml -f frontend/e2e/docker-compose.e2e.yaml logs --no-color --tail 200 backend realtime alb source
 
       - name: Report
         if: failure()
