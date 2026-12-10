@@ -168,7 +168,7 @@ Las tarifas aplicadas son USD 28,8 por tarea de 1 vCPU y 2 GB, USD 16,4 por bala
   \label{tab:costo_aws}
 \end{table}
 
-Se supone una capacidad de 10.000 WebSockets por tarea de tiempo real y de 500 solicitudes por segundo por tarea de API. Ambos valores son conservadores y deben validarse con una prueba de carga.
+Se supone una capacidad de 10.000 WebSockets por tarea de tiempo real y de 500 solicitudes por segundo por tarea de API. El primer valor se alcanzó en una medición local con un solo proceso (Tabla~\ref{tab:rendimiento}), aunque no en Fargate. El segundo es un supuesto que debe validarse con una prueba de carga.
 
 \subsection{Servicios que se reemplazan y servicios que se conservan}
 \begin{itemize}

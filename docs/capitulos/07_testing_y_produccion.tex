@@ -76,7 +76,7 @@ Estas pruebas validan el almacenamiento seguro de credenciales exigido por el RN
 \section{Resultados de Testing}
 Se desarrollaron los tests unitarios, de integración y de punta a punta, con el objeto de corroborar la correcta implementación del sistema en base a las pruebas definidas. Se configuró un sistema de CI/CD para asegurar la consistencia del código fuente a medida que avanza el equipo. En la Tabla~\ref{tab:resultados_testing} se resumen los resultados de la última ejecución.
 
-En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo los adaptadores de MongoDB y Redis, que se validan con 56 pruebas de integración ejecutadas contra instancias reales de ambas bases y un servidor OAuth2 simulado. Las suites del backend y del servicio de tiempo real se ejecutan automáticamente en GitHub Actions ante cada cambio, mientras que las del frontend y del servidor MCP se ejecutan de forma local.
+En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo los adaptadores de MongoDB y Redis, que se validan con 74 pruebas de integración ejecutadas contra instancias reales de ambas bases y un servidor OAuth2 simulado. Al sumar las pruebas de integración, la cobertura de todos los paquetes del backend, adaptadores incluidos, es del 86,1~\%. En el frontend, la cobertura corresponde a los módulos de lógica, sin los componentes visuales ni el código generado para las traducciones; los componentes se ejercitan con las pruebas de punta a punta. Todas las suites se ejecutan automáticamente en GitHub Actions ante cada cambio.
 
 \begin{table}[H]
   \centering
@@ -85,11 +85,12 @@ En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo lo
     \toprule
     Servicio & Tipo de pruebas & Tests & Cobertura \\
     \midrule
-    Backend (Go) & Unitarias y de controladores & 582 & 85,7 \% de sentencias \\
-    Backend (Go) & Integración con MongoDB, Redis y OAuth2 simulado & 56 & No aplica \\
-    Tiempo real (Node.js) & Unitarias & 19 & 97,5 \% de líneas \\
-    Frontend (SvelteKit) & Unitarias de módulos y lógica & 154 & 39,6 \% de sentencias \\
-    Servidor MCP (xmcp) & Unitarias de las herramientas & 18 & 99,7 \% de líneas \\
+    Backend (Go) & Unitarias y de controladores & 666 & 85,4 \% de sentencias \\
+    Backend (Go) & Integración con MongoDB, Redis y OAuth2 simulado & 74 & 86,1 \% con las unitarias \\
+    Tiempo real (Node.js) & Unitarias & 19 & 93,7 \% de líneas \\
+    Frontend (SvelteKit) & Unitarias de módulos y lógica & 254 & 83,2 \% de sentencias \\
+    Servidor MCP (xmcp) & Unitarias de las herramientas & 61 & 99,0 \% de líneas \\
+    Sistema completo & Punta a punta con Playwright & 45 & 52,8 \% del backend \\
     \bottomrule
   \end{tabularx}
   \caption{Resultados de las pruebas automatizadas por servicio}
@@ -97,6 +98,73 @@ En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo lo
 \end{table}
 
 Las pruebas de usabilidad se desarrollaron con un grupo selecto de personas, siguiendo el modelo de usuarios representativos. Se construyó un diseño preliminar de la web en Figma, y a partir de la misma se iteró con los usuarios hasta conseguir un nivel de éxito aceptable según el equipo.
+
+\subsection{Pruebas de punta a punta}
+Las pruebas de punta a punta recorren la aplicación desde un navegador, como lo haría una persona, contra el sistema completo desplegado con Docker. Se implementaron con Playwright e incluyen una fuente de datos y un proveedor de identidad simulados, para que el resultado no dependa de servicios externos. La Tabla~\ref{tab:pruebas_e2e} resume los flujos cubiertos y los requisitos con los que se relacionan.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.54\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth}}
+  \toprule
+  \textbf{Área} & \textbf{Qué se recorre} & \textbf{Requisitos} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Área} & \textbf{Qué se recorre} & \textbf{Requisitos} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Flujos cubiertos por las pruebas de punta a punta}
+  \label{tab:pruebas_e2e}
+  \endlastfoot
+  Cuenta y sesión & Registro con verificación del correo, ingreso con un proveedor OpenID Connect simulado en lugar de Google, cierre de sesión y recuperación de la contraseña. & RF-01, RF-02, RF-03 \\
+  Tableros & Creación, tableros de ejemplo, cambio de nombre y eliminación. & RF-04 \\
+  Tarjetas & Agregado, duplicación, eliminación, búsqueda en el catálogo y selección de fechas. & RF-05, RF-07 \\
+  Hilos & Conexión de dos tarjetas, etiqueta, flecha, grosor, color y eliminación. & RF-06 \\
+  API personalizada & Prueba del pedido antes de guardar, selección del dato en la respuesta, importación de un comando cURL y aviso cuando la fuente falla. & RF-08 \\
+  Actualización & Actualización forzada de una tarjeta sin pasar por el caché. & RF-09 \\
+  Tokens personales & Creación, uso dentro de las rutas permitidas, rechazo fuera de ellas y revocación. & RF-10 \\
+  Estilo de tarjetas & Color, borde, alineación del texto y tamaño. & RF-12 \\
+  Colaboración & Compartir con roles, cambio de rol, retiro de una persona, salida de un tablero y cambios en vivo entre dos usuarios. & RF-13, RNF-01 \\
+  Organizaciones & Creación, miembros y roles, visibilidad de sus tableros y eliminación. & Ampliación de RF-13 \\
+  Credenciales & El valor guardado no aparece en la interfaz ni en las respuestas, y una tarjeta usa una credencial OAuth2 autorizada por el usuario. & RNF-02 \\
+  Tipos de tarjeta & Creación, edición, eliminación y guardado a partir de una tarjeta existente. & RNF-04 \\
+  Interfaz & Cambio de idioma, tema, vista de consulta en un teléfono y listado de planes. & RNF-05 \\
+\end{longtable}
+
+Quedan fuera de estas pruebas el pago con Mercado Pago, que requiere cuentas de prueba y una dirección pública, y los cursores en vivo, que dependen de un servidor externo de PeerJS.
+
+\section{Rendimiento y capacidad}
+\subsection{Mediciones realizadas}
+Para verificar el RNF-01 se midió el tiempo entre el movimiento de una tarjeta y la llegada del aviso a los demás miembros conectados al tablero. Se midió también el tiempo de respuesta de una tarjeta y la cantidad de conexiones que sostiene el servicio de tiempo real. Las mediciones se hicieron el 22 de noviembre de 2026, con scripts incluidos en el repositorio. Las locales se ejecutaron en una computadora portátil con Docker, y las de producción, desde Buenos Aires contra el sitio publicado. La Tabla~\ref{tab:rendimiento} presenta los resultados, donde p95 es el valor que no supera el 95~\% de las observaciones.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.30\textwidth}}
+    \toprule
+    \textbf{Medición} & \textbf{Condiciones} & \textbf{Resultado} \\
+    \midrule
+    Aviso de un cambio, local & 1 a 100 clientes, 200 movimientos por nivel & p95 de 7,2 a 9,2 ms, sin avisos perdidos \\
+    Aviso de un cambio, producción & 5 a 25 clientes, 100 movimientos por nivel & p95 de 90 a 114 ms, sin avisos perdidos \\
+    Edición simultánea & Dos movimientos a la vez de la misma tarjeta, 20 rondas por nivel & Todos los clientes terminan con la misma posición \\
+    Tarjeta sin caché, local & Fuente simulada que demora 100 ms & p95 de 104 ms \\
+    Tarjeta con caché, local & Pedidos repetidos dentro del intervalo & p95 de 12 ms, sin pedidos a la fuente \\
+    Conexiones WebSocket, local & Un solo proceso de tiempo real & 10.000 simultáneas sin rechazos \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Resultados de las mediciones de rendimiento}
+  \label{tab:rendimiento}
+\end{table}
+
+El aviso de un cambio llega muy por debajo de los 5 segundos que fija el RNF-01. En producción, la primera solicitud después de un período sin uso es más lenta, porque la plataforma debe iniciar la función: en esa situación se observó un p95 cercano a 500 ms. Al acercarse a las 10.000 conexiones, establecer una nueva conexión demoró hasta 5,9 segundos (p95), porque cada una consulta al backend los permisos del usuario.
+
+Estas mediciones tienen límites: cada una se realizó una sola vez y desde una única máquina, por lo que deben leerse como órdenes de magnitud.
+
+\subsection{Capacidad estimada}
+La capacidad máxima en producción no se midió. Vercel solo permite pruebas de carga en el plan Enterprise y con coordinación previa, y advierte que realizarlas sin aviso probablemente incumpla su política de uso \cite{vercel_load_testing}. Por este motivo, la capacidad se estima a partir de los límites publicados por los proveedores y de los supuestos de consumo del Capítulo~\ref{chap:monetizacion}.
+
+Según esos supuestos, un usuario concurrente con un tablero de 10 tarjetas genera unas 0,038 solicitudes por segundo y unas 0,084 operaciones por segundo en MongoDB. El cómputo en Vercel escala según la demanda \cite{vercel_limits}, de modo que el primer límite es la base de datos. Con el nivel Flex de MongoDB Atlas, que admite 500 operaciones por segundo \cite{atlas_flex_limits}, el sistema soportaría en teoría unos 5.900 usuarios concurrentes ($500 / 0{,}084$), o cerca de 3.000 si se reserva la mitad de la capacidad para picos. Redis no actúa como límite antes: el plan de 250~MB admite 1.000 operaciones por segundo \cite{redis_essentials}, equivalentes a unos 26.000 usuarios concurrentes.
+
+Esta cifra es una estimación y no una capacidad comprobada. No contempla las escrituras ni el aumento de la latencia bajo carga, y debe validarse con una prueba de carga antes de operar a esa escala.
 
 \section{MVP en producción y vistas de la interfaz}
 El desarrollo se encuentra actualmente en producción, disponible desde la url del sitio web. Se compró un dominio para la entrega final, con el objeto de hacer más fácil de recordar el nombre del producto y la url.
