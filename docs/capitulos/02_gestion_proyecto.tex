@@ -129,14 +129,22 @@ Para cuantificar los desvíos, la Tabla~\ref{tab:desvios} compara el cronograma 
 
 El mayor atraso se dio en las integraciones personalizadas. Permitir que un usuario conectara una API propia exigía resolver antes dónde guardar sus credenciales y quién podía usarlas, por lo que se desarrollaron la bóveda de secretos, la autenticación, los roles y las organizaciones. Ninguno de estos componentes figuraba en el cronograma inicial, y su desarrollo ocupó buena parte del período entre mediados de agosto y mediados de octubre. El atraso se absorbió postergando la monetización, que no bloqueaba a las demás fases, de modo que el servidor MCP se completó en el plazo previsto.
 
-\subsection{Ejemplo de trazabilidad de un cambio}
-El siguiente caso muestra el recorrido de un cambio, desde su detección hasta su incorporación al producto:
+\subsection{Ejemplo de trazabilidad de un requisito}
+El siguiente caso muestra el recorrido del RF-06, desde la tarea en Jira hasta el producto:
 \begin{enumerate}
-  \item \textbf{Origen.} Al revisar los límites de los planes se planteó si podían superarse mediante solicitudes simultáneas. Una prueba que crea tableros en paralelo confirmó el defecto.
-  \item \textbf{Cambio.} El PR 62 incorporó turnos para las creaciones que cuentan contra un límite, en cuatro commits que abarcan tableros, tarjetas, miembros, plantillas, credenciales y tokens.
-  \item \textbf{Verificación.} Las pruebas \path{TestEndToEnd_ParallelCreationsStayWithinThePlan} y \path{TestEndToEnd_ParallelCardsStayWithinThePlan} se ejecutan en GitHub Actions ante cada cambio, contra instancias reales de MongoDB y Redis.
-  \item \textbf{Resultado.} El cambio se incorporó a la rama principal el 21 de noviembre, y Vercel lo publicó en producción. El caso figura como corregido en la Tabla~\ref{tab:defectos}.
+  \item \textbf{Tarea.} SCRUM-19, <<El usuario debe poder vincular tarjetas entre sí mediante hilos visuales>>, hoy finalizada (Figura~\ref{fig:jira}).
+  \item \textbf{Primera versión.} El commit \texttt{46c7320}, del 12 de junio, incorporó la conexión y desconexión de tarjetas en el backend. En agosto se sumó su representación en el lienzo.
+  \item \textbf{Ampliación.} El PR 45, del 13 de noviembre, agregó la etiqueta, la dirección, el grosor y el color, para poder describir cada relación.
+  \item \textbf{Verificación.} Los casos CP-03, CP-04 y CP-05 (Tabla~\ref{tab:resultados_casos}) se ejecutan en GitHub Actions ante cada cambio. Al automatizar el CP-04 se encontró que un hilo hacia una tarjeta inexistente producía un error interno, corregido en el PR 79.
+  \item \textbf{Resultado.} Tras incorporarse a la rama principal, cada cambio se publicó en producción. Los hilos con nombre son además los que utilizan los agentes para relacionar sus memorias (Figura~\ref{fig:tablero_memorias}).
 \end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/jira-tareas.png}
+  \caption{Tareas finalizadas en Jira, entre ellas la del RF-06}
+  \label{fig:jira}
+\end{figure}
 
 Las tareas se distribuyeron entre los integrantes del equipo de forma equitativa, estableciendo objetivos bimensuales y reuniones semanales de avances. Esta organización le dio al equipo gran flexibilidad de desarrollo y autogestión, permitiendo a cada uno enfocarse en la tarea a mano.
 

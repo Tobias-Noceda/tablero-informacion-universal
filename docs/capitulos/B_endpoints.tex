@@ -1,0 +1,115 @@
+% !TEX root = ../main.tex
+\chapter{Endpoints de la API}
+\label{anexo:endpoints}
+Este anexo detalla los endpoints de la API REST, agrupados por servicio. Todas las rutas se encuentran bajo \texttt{/api/v1}. Además de los listados, \texttt{GET /health} informa sin autenticación el estado de la conexión con MongoDB y con Redis.
+
+\section{Autenticación y usuarios}
+\begin{tablaendpoints}{Endpoints de Auth y Users}{tab:endpoints_auth}
+  POST & /auth/register & Registrar una cuenta y enviar el correo de verificación. \\
+  POST & /auth/verify-email & Verificar el correo con el token recibido. \\
+  POST & /auth/login & Iniciar sesión con correo y contraseña. \\
+  POST & /auth/refresh & Renovar la sesión a partir de la cookie de refresco. \\
+  POST & /auth/logout & Cerrar la sesión y revocar el refresh token. \\
+  POST & /auth/password/forgot & Solicitar el correo de recuperación de contraseña. \\
+  POST & /auth/password/reset & Restablecer la contraseña con el token recibido. \\
+  GET & /auth/google/start & Iniciar el flujo de inicio de sesión con Google. \\
+  POST & /auth/google/callback & Completar el inicio de sesión con Google. \\
+  GET & /users/\{id\} & Obtener el perfil propio, con su plan y sus límites. \\
+  PATCH & /users/\{id\} & Editar el perfil propio (nombre, idioma). \\
+  GET & /users/\{id\}/tokens & Listar los tokens personales propios (sin su valor). \\
+  POST & /users/\{id\}/tokens & Crear un token personal (7, 15 o 30 días); su valor se muestra una única vez. \\
+  DELETE & /users/\{id\}/tokens/\{token\} & Revocar un token personal. \\
+  PUT & /system/users/\{id\}/plan & Asignar un plan sin pago (solo administradores). \\
+\end{tablaendpoints}
+
+\section{Organizaciones y grupos}
+\begin{tablaendpoints}{Endpoints de Orgs y Groups}{tab:endpoints_orgs_groups}
+  GET & /orgs & Listar las organizaciones del usuario. \\
+  POST & /orgs & Crear una organización. \\
+  GET & /orgs/\{id\} & Obtener una organización con sus miembros, su plan y su uso. \\
+  PATCH & /orgs/\{id\} & Renombrar la organización. \\
+  DELETE & /orgs/\{id\} & Eliminar la organización si está vacía. \\
+  PUT & /orgs/\{id\}/members & Agregar un miembro por correo o cambiar su rol. \\
+  DELETE & /orgs/\{id\}/members/\{user\} & Quitar un miembro o abandonar la organización. \\
+  GET & /groups & Listar los grupos del usuario. \\
+  POST & /groups & Crear un grupo (opcionalmente dentro de una organización). \\
+  GET & /groups/\{id\} & Obtener un grupo. \\
+  DELETE & /groups/\{id\} & Eliminar el grupo y purgar sus secretos. \\
+  POST/DELETE & /groups/\{id\}/members & Agregar/quitar un miembro. \\
+\end{tablaendpoints}
+
+\section{Tableros}
+\begin{tablaendpointsrol}{Endpoints de Boards}{tab:endpoints_boards}
+  GET & /boards & Listar los tableros propios, compartidos y de las organizaciones del usuario. & — \\
+  GET & /boards/\{id\} & Obtener un tablero junto con el rol del llamante. & viewer \\
+  POST & /boards & Crear tablero (name, org opcional). & — \\
+  DELETE & /boards/\{id\} & Eliminar tablero, sus post-its y purgar sus secretos y claves. & owner \\
+  GET & /boards/\{id\}/post-its & Listar post-its asociados. & viewer \\
+  PATCH & /boards/\{id\}/name & Renombrar tablero. & owner \\
+  GET & /boards/\{id\}/members & Listar los miembros con su rol. & viewer \\
+  PUT & /boards/\{id\}/members & Agregar un miembro por correo o cambiar su rol. & owner \\
+  DELETE & /boards/\{id\}/members/\{user\} & Quitar un miembro, o abandonar el tablero si es el propio usuario. & owner (o el propio miembro) \\
+  POST & /boards/\{id\}/strands & Crear hilo entre dos tarjetas, opcionalmente con su estilo. & editor \\
+  PATCH & /boards/\{id\}/strands/\{strand\} & Cambiar el estilo de un hilo (etiqueta, flechas, grosor y color). & editor \\
+  DELETE & /boards/\{id\}/strands/\{strand\} & Eliminar un hilo. & editor \\
+\end{tablaendpointsrol}
+
+\section{Tarjetas}
+\begin{tablaendpointsrol}{Endpoints de PostIts}{tab:endpoints_postits}
+  POST & /post-its & Crear tarjeta (eventualmente desde un well-known). & editor \\
+  GET & /post-its/\{id\} & Ejecutar la tarjeta y devolver el dato proyectado. & viewer \\
+  GET & /post-its/\{id\}/settings & Obtener la configuración. & viewer \\
+  PATCH & /post-its/\{id\}/settings & Editar params, bindings, query, response o rate, y para las tarjeta personalizada, también la URL y la petición. & editor \\
+  PATCH & /post-its/\{id\}/position & Mover la tarjeta dentro del board. & editor \\
+  PATCH & /post-its/\{id\}/title & Editar el título de la tarjeta. & editor \\
+  PATCH & /post-its/\{id\}/style & Cambiar el estilo visual de la tarjeta (color, borde, alineación del texto y tamaño). & editor \\
+  POST & /post-its/\{id\}/duplicate & Duplicar la tarjeta. & editor \\
+  POST & /post-its/preview & Probar un pedido sin guardarlo. & editor \\
+  DELETE & /post-its/\{id\} & Eliminar la tarjeta y desreferenciar del board. & editor \\
+\end{tablaendpointsrol}
+
+\section{Catálogo y plantillas}
+\begin{tablaendpointsrol}{Endpoints del catálogo y de las plantillas. \texttt{\{scope\}} corresponde a \texttt{/users/\{id\}}, \texttt{/boards/\{id\}} u \texttt{/orgs/\{id\}}.}{tab:endpoints_wellknowns}
+  GET & /well-knowns & Listar el catálogo de integraciones. & usuario autenticado \\
+  GET & /well-knowns/\{key\} & Obtener una definición del catálogo. & usuario autenticado \\
+  PUT & /well-knowns/\{key\} & Crear o reemplazar una definición. & administrador \\
+  DELETE & /well-knowns/\{key\} & Eliminar una definición (eliminación lógica). & administrador \\
+  POST & /well-knowns/\{key\}/restore & Restaurar una definición eliminada. & administrador \\
+  GET & \{scope\}/postit-templates & Listar las plantillas de un scope. & según el scope \\
+  POST & \{scope\}/postit-templates & Crear una plantilla en el scope. & según el scope \\
+  GET & /boards/\{id\}/postit-templates/usable & Listar las plantillas disponibles en un tablero. & viewer \\
+  GET & /postit-templates/\{key\} & Obtener una plantilla. & según el scope \\
+  PUT & /postit-templates/\{key\} & Modificar una plantilla. & según el scope \\
+  DELETE & /postit-templates/\{key\} & Eliminar una plantilla. & según el scope \\
+\end{tablaendpointsrol}
+
+\section{Credenciales}
+\begin{tablaendpoints}{Endpoints de Secrets. \texttt{\{scope\}} corresponde a \texttt{/boards/\{id\}}, \texttt{/boards/\{id\}/members/\{user\}}, \texttt{/users/\{id\}} o \texttt{/groups/\{id\}}.}{tab:endpoints_secrets}
+  GET & /\{scope\}/secrets & Listar la metadata de los secretos del ámbito. \\
+  PUT & /\{scope\}/secrets & Crear o reemplazar un secreto (api\_key, bearer o basic). \\
+  DELETE & /\{scope\}/secrets/\{name\} & Eliminar un secreto. \\
+  PUT & /\{scope\}/secrets/\{name\}/grants & Definir con quién se comparte el secreto. \\
+  PUT & /\{scope\}/oauth2 & Configurar una credencial OAuth2 con un cliente propio. \\
+  GET & /\{scope\}/oauth2/authorize & Obtener la URL de consentimiento OAuth2. \\
+  POST & /\{scope\}/oauth2/connect & Conectar una cuenta a través de un proveedor de la plataforma. \\
+  GET & /boards/\{id\}/secrets/usable & Listar los secretos que el llamante puede vincular en el tablero. \\
+  GET & /oauth2/providers & Listar los proveedores de la plataforma y si están configurados. \\
+  GET & /oauth2/callback & Completar el consentimiento OAuth2 (solo quien lo inició). \\
+  GET/PUT & /system/secrets & Listar o crear un secreto de sistema (solo administradores). \\
+  DELETE & /system/secrets/\{name\} & Eliminar un secreto de sistema (solo administradores). \\
+  PUT & /system/oauth2 & Configurar una credencial OAuth2 del ámbito sistema (solo administradores). \\
+  PUT & /system/oauth2/clients & Configurar el cliente OAuth2 de un proveedor de la plataforma. \\
+  GET & /system/keys & Listar el estado de las claves de datos. \\
+\end{tablaendpoints}
+
+\section{Planes y facturación}
+\begin{tablaendpoints}{Endpoints de Billing}{tab:endpoints_billing}
+  GET & /billing/plans & Listar los planes con sus límites y precios (público). \\
+  POST & /billing/webhook & Recibir las notificaciones de Mercado Pago (público, con firma). \\
+  GET & /billing/usage & Obtener el uso de la cuenta (organizaciones, grupos, secretos y plantillas). \\
+  GET & /billing/subscription & Obtener el plan vigente y el estado de la suscripción. \\
+  POST & /billing/subscribe & Iniciar una suscripción y obtener la URL del checkout. \\
+  POST & /billing/sync & Sincronizar la suscripción tras volver del checkout. \\
+  PUT & /billing/subscription & Cambiar de plan. \\
+  DELETE & /billing/subscription & Cancelar la suscripción. \\
+\end{tablaendpoints}

@@ -29,27 +29,7 @@ La Figura~\ref{fig:clases_auth} presenta el diagrama de clases del componente. L
   \label{fig:clases_auth}
 \end{figure}
 
-Una sesión se compone de un token de acceso JWT de quince minutos, que el frontend conserva únicamente en memoria y envía como \texttt{Authorization: Bearer}, y de un refresh token rotativo almacenado en Redis y transportado en la cookie httpOnly \texttt{tiu\_refresh}. Cada renovación emite un nuevo refresh token; si uno ya utilizado vuelve a presentarse pasado un margen de diez segundos, se revoca la familia completa de sesiones, lo que mitiga el robo de tokens. Las rutas que leen la cookie rechazan además las peticiones cross-site mediante el header \texttt{Sec-Fetch-Site}.
-
-En la siguiente tabla se resumen los endpoints implementados para el servicio.
-
-\begin{tablaendpoints}{Endpoints de Auth y Users}{tab:endpoints_auth}
-  POST & /auth/register & Registrar una cuenta y enviar el correo de verificación. \\
-  POST & /auth/verify-email & Verificar el correo con el token recibido. \\
-  POST & /auth/login & Iniciar sesión con correo y contraseña. \\
-  POST & /auth/refresh & Renovar la sesión a partir de la cookie de refresco. \\
-  POST & /auth/logout & Cerrar la sesión y revocar el refresh token. \\
-  POST & /auth/password/forgot & Solicitar el correo de recuperación de contraseña. \\
-  POST & /auth/password/reset & Restablecer la contraseña con el token recibido. \\
-  GET & /auth/google/start & Iniciar el flujo de inicio de sesión con Google. \\
-  POST & /auth/google/callback & Completar el inicio de sesión con Google. \\
-  GET & /users/\{id\} & Obtener el perfil propio, con su plan y sus límites. \\
-  PATCH & /users/\{id\} & Editar el perfil propio (nombre, idioma). \\
-  GET & /users/\{id\}/tokens & Listar los tokens personales propios (sin su valor). \\
-  POST & /users/\{id\}/tokens & Crear un token personal (7, 15 o 30 días); su valor se muestra una única vez. \\
-  DELETE & /users/\{id\}/tokens/\{token\} & Revocar un token personal. \\
-  PUT & /system/users/\{id\}/plan & Asignar un plan sin pago (solo administradores). \\
-\end{tablaendpoints}
+Una sesión se compone de un token de acceso JWT de quince minutos, que el frontend conserva únicamente en memoria y envía como \texttt{Authorization: Bearer}, y de un refresh token rotativo almacenado en Redis y transportado en la cookie httpOnly \texttt{tiu\_refresh}. Cada renovación emite un nuevo refresh token; si uno ya utilizado vuelve a presentarse pasado un margen de diez segundos, se revoca la familia completa de sesiones, lo que mitiga el robo de tokens. Las rutas que leen la cookie rechazan además las peticiones cross-site mediante el header \texttt{Sec-Fetch-Site}. Sus endpoints se detallan en la Tabla~\ref{tab:endpoints_auth}.
 
 Los endpoints de login, registro y recuperación aplican límites de tasa tanto por dirección de origen como por cuenta, respondiendo 429 al superarlos, lo que dificulta los ataques de fuerza bruta y el envío masivo de correos.
 
@@ -73,20 +53,7 @@ Las clases que intervienen se muestran en la Figura~\ref{fig:clases_access}. El 
   \label{fig:clases_access}
 \end{figure}
 
-\begin{tablaendpoints}{Endpoints de Orgs y Groups}{tab:endpoints_orgs_groups}
-  GET & /orgs & Listar las organizaciones del usuario. \\
-  POST & /orgs & Crear una organización. \\
-  GET & /orgs/\{id\} & Obtener una organización con sus miembros, su plan y su uso. \\
-  PATCH & /orgs/\{id\} & Renombrar la organización. \\
-  DELETE & /orgs/\{id\} & Eliminar la organización si está vacía. \\
-  PUT & /orgs/\{id\}/members & Agregar un miembro por correo o cambiar su rol. \\
-  DELETE & /orgs/\{id\}/members/\{user\} & Quitar un miembro o abandonar la organización. \\
-  GET & /groups & Listar los grupos del usuario. \\
-  POST & /groups & Crear un grupo (opcionalmente dentro de una organización). \\
-  GET & /groups/\{id\} & Obtener un grupo. \\
-  DELETE & /groups/\{id\} & Eliminar el grupo y purgar sus secretos. \\
-  POST/DELETE & /groups/\{id\}/members & Agregar/quitar un miembro. \\
-\end{tablaendpoints}
+Los endpoints de organizaciones y grupos se detallan en la Tabla~\ref{tab:endpoints_orgs_groups}.
 
 \section{Gestión de tableros}
 Este componente, materializado en el paquete \texttt{boards}, es responsable del CRUD de tableros, de la gestión de miembros por rol y de los hilos (\texttt{strands}) entre tarjetas, cubriendo los requisitos RF-04 y RF-06. Internamente se divide en tres capas bien diferenciadas.
@@ -102,22 +69,7 @@ Esta estructura se refleja en la Figura~\ref{fig:clases_boards}, donde \texttt{B
   \label{fig:clases_boards}
 \end{figure}
 
-En la siguiente tabla se resumen los endpoints implementados para el servicio.
-
-\begin{tablaendpointsrol}{Endpoints de Boards}{tab:endpoints_boards}
-  GET & /boards & Listar los tableros propios, compartidos y de las organizaciones del usuario. & — \\
-  GET & /boards/\{id\} & Obtener un tablero junto con el rol del llamante. & viewer \\
-  POST & /boards & Crear tablero (name, org opcional). & — \\
-  DELETE & /boards/\{id\} & Eliminar tablero, sus post-its y purgar sus secretos y claves. & owner \\
-  GET & /boards/\{id\}/post-its & Listar post-its asociados. & viewer \\
-  PATCH & /boards/\{id\}/name & Renombrar tablero. & owner \\
-  GET & /boards/\{id\}/members & Listar los miembros con su rol. & viewer \\
-  PUT & /boards/\{id\}/members & Agregar un miembro por correo o cambiar su rol. & owner \\
-  DELETE & /boards/\{id\}/members/\{user\} & Quitar un miembro, o abandonar el tablero si es el propio usuario. & owner (o el propio miembro) \\
-  POST & /boards/\{id\}/strands & Crear hilo entre dos tarjetas, opcionalmente con su estilo. & editor \\
-  PATCH & /boards/\{id\}/strands/\{strand\} & Cambiar el estilo de un hilo (etiqueta, flechas, grosor y color). & editor \\
-  DELETE & /boards/\{id\}/strands/\{strand\} & Eliminar un hilo. & editor \\
-\end{tablaendpointsrol}
+Los endpoints del servicio se detallan en la Tabla~\ref{tab:endpoints_boards}.
 
 Para garantizar la consistencia del modelo de datos, las operaciones mutacionales sobre el tablero fueron diseñadas priorizando la integridad referencial y la atomicidad. La creación de conexiones, en \texttt{ConnectPostIts}, implementa el modificador \texttt{\$addToSet} para prevenir relaciones duplicadas e incorpora una validación estructural mediante el operador \texttt{\$all}, garantizando que tanto el nodo origen como el destino existan previamente en el documento y mitigando así la aparición de hilos colgantes.
 
@@ -149,18 +101,7 @@ En la Figura~\ref{fig:clases_postits} se observa que \texttt{PostItsService} no 
   \label{fig:clases_postits}
 \end{figure}
 
-Sus endpoints se resumen en la siguiente tabla.
-
-\begin{tablaendpointsrol}{Endpoints de PostIts}{tab:endpoints_postits}
-  POST & /post-its & Crear tarjeta (eventualmente desde un well-known). & editor \\
-  GET & /post-its/\{id\} & Ejecutar la tarjeta y devolver el dato proyectado. & viewer \\
-  GET & /post-its/\{id\}/settings & Obtener la configuración. & viewer \\
-  PATCH & /post-its/\{id\}/settings & Editar params, bindings, query, response o rate, y para las tarjeta personalizada, también la URL y la petición. & editor \\
-  PATCH & /post-its/\{id\}/position & Mover la tarjeta dentro del board. & editor \\
-  PATCH & /post-its/\{id\}/title & Editar el título de la tarjeta. & editor \\
-  PATCH & /post-its/\{id\}/style & Cambiar el estilo visual de la tarjeta (color, borde, alineación del texto y tamaño). & editor \\
-  DELETE & /post-its/\{id\} & Eliminar la tarjeta y desreferenciar del board. & editor \\
-\end{tablaendpointsrol}
+Sus endpoints se detallan en la Tabla~\ref{tab:endpoints_postits}.
 
 \section{Integración con APIs}
 El motor de integración, en el paquete \texttt{executer}, es responsable de resolver un PostIt a un valor concreto, cubriendo la capa de ejecución de los requisitos RF-07 y RF-08. Antes de invocarlo, el servicio de tarjetas prepara una copia del PostIt: cada placeholder \texttt{\$TOKEN} presente en \texttt{params}, \texttt{headers}, \texttt{queries} o en un valor del cuerpo JSON se mapea a una referencia de secreto, tomando el binding explícito de la tarjeta si existe. Esas referencias se resuelven como el principal \texttt{RunAs}, verificando nuevamente que pueda utilizarlas, y por último se inyectan los secretos de sistema que requiera el well-known. A continuación, cada llamada a \texttt{DewIt.Execute} recorre seis pasos.
@@ -237,21 +178,7 @@ La Figura~\ref{fig:clases_wellknowns} muestra las clases de ambos servicios. \te
   \label{fig:clases_wellknowns}
 \end{figure}
 
-Los endpoints del catálogo y de las plantillas se resumen en la Tabla~\ref{tab:endpoints_wellknowns}.
-
-\begin{tablaendpointsrol}{Endpoints del catálogo y de las plantillas. \texttt{\{scope\}} corresponde a \texttt{/users/\{id\}}, \texttt{/boards/\{id\}} u \texttt{/orgs/\{id\}}.}{tab:endpoints_wellknowns}
-  GET & /well-knowns & Listar el catálogo de integraciones. & usuario autenticado \\
-  GET & /well-knowns/\{key\} & Obtener una definición del catálogo. & usuario autenticado \\
-  PUT & /well-knowns/\{key\} & Crear o reemplazar una definición. & administrador \\
-  DELETE & /well-knowns/\{key\} & Eliminar una definición (eliminación lógica). & administrador \\
-  POST & /well-knowns/\{key\}/restore & Restaurar una definición eliminada. & administrador \\
-  GET & \{scope\}/postit-templates & Listar las plantillas de un scope. & según el scope \\
-  POST & \{scope\}/postit-templates & Crear una plantilla en el scope. & según el scope \\
-  GET & /boards/\{id\}/postit-templates/usable & Listar las plantillas disponibles en un tablero. & viewer \\
-  GET & /postit-templates/\{key\} & Obtener una plantilla. & según el scope \\
-  PUT & /postit-templates/\{key\} & Modificar una plantilla. & según el scope \\
-  DELETE & /postit-templates/\{key\} & Eliminar una plantilla. & según el scope \\
-\end{tablaendpointsrol}
+Los endpoints del catálogo y de las plantillas se detallan en la Tabla~\ref{tab:endpoints_wellknowns}.
 
 \section{Bóveda de secretos}
 La bóveda, en el paquete \texttt{secrets}, es responsable de almacenar las credenciales que las tarjetas necesitan para consultar APIs privadas y de decidir quién puede gestionarlas, verlas y utilizarlas. Un secreto se identifica por su ámbito y su nombre, donde el ámbito puede ser un tablero (compartido con sus miembros), un miembro (lo que un usuario guarda para sí en un tablero), un usuario, un grupo o el sistema (reservado a los administradores de la plataforma).
@@ -269,23 +196,7 @@ El diagrama de clases de la bóveda se presenta en la Figura~\ref{fig:clases_bov
   \label{fig:clases_boveda}
 \end{figure}
 
-\begin{tablaendpoints}{Endpoints de Secrets. \texttt{\{scope\}} corresponde a \texttt{/boards/\{id\}}, \texttt{/boards/\{id\}/members/\{user\}}, \texttt{/users/\{id\}} o \texttt{/groups/\{id\}}.}{tab:endpoints_secrets}
-  GET & /\{scope\}/secrets & Listar la metadata de los secretos del ámbito. \\
-  PUT & /\{scope\}/secrets & Crear o reemplazar un secreto (api\_key, bearer o basic). \\
-  DELETE & /\{scope\}/secrets/\{name\} & Eliminar un secreto. \\
-  PUT & /\{scope\}/secrets/\{name\}/grants & Definir con quién se comparte el secreto. \\
-  PUT & /\{scope\}/oauth2 & Configurar una credencial OAuth2 con un cliente propio. \\
-  GET & /\{scope\}/oauth2/authorize & Obtener la URL de consentimiento OAuth2. \\
-  POST & /\{scope\}/oauth2/connect & Conectar una cuenta a través de un proveedor de la plataforma. \\
-  GET & /boards/\{id\}/secrets/usable & Listar los secretos que el llamante puede vincular en el tablero. \\
-  GET & /oauth2/providers & Listar los proveedores de la plataforma y si están configurados. \\
-  GET & /oauth2/callback & Completar el consentimiento OAuth2 (solo quien lo inició). \\
-  GET/PUT & /system/secrets & Listar o crear un secreto de sistema (solo administradores). \\
-  DELETE & /system/secrets/\{name\} & Eliminar un secreto de sistema (solo administradores). \\
-  PUT & /system/oauth2 & Configurar una credencial OAuth2 del ámbito sistema (solo administradores). \\
-  PUT & /system/oauth2/clients & Configurar el cliente OAuth2 de un proveedor de la plataforma. \\
-  GET & /system/keys & Listar el estado de las claves de datos. \\
-\end{tablaendpoints}
+Los endpoints de este componente se detallan en la Tabla~\ref{tab:endpoints_secrets}.
 
 Las credenciales OAuth2 pueden obtenerse con un cliente propio del usuario o a través de un proveedor administrado por la plataforma (Google, Discord), en cuyo caso el client id y el client secret se almacenan como secreto de sistema y se incorporan a la credencial únicamente en memoria. Los access tokens se renuevan automáticamente un minuto antes de su vencimiento, utilizando un lock distribuido en Redis para que dos ejecuciones concurrentes no consuman el mismo refresh token. Ningún handler devuelve jamás el valor de un secreto, un client secret ni un token. Cada secreto se descuenta del plan del usuario que paga su ámbito, registrado en \texttt{billed\_to}.
 
@@ -308,18 +219,7 @@ Las clases que intervienen se muestran en la Figura~\ref{fig:clases_billing}. \t
   \label{fig:clases_billing}
 \end{figure}
 
-Los endpoints de este componente se resumen en la Tabla~\ref{tab:endpoints_billing}.
-
-\begin{tablaendpoints}{Endpoints de Billing}{tab:endpoints_billing}
-  GET & /billing/plans & Listar los planes con sus límites y precios (público). \\
-  POST & /billing/webhook & Recibir las notificaciones de Mercado Pago (público, con firma). \\
-  GET & /billing/usage & Obtener el uso de la cuenta (organizaciones, grupos, secretos y plantillas). \\
-  GET & /billing/subscription & Obtener el plan vigente y el estado de la suscripción. \\
-  POST & /billing/subscribe & Iniciar una suscripción y obtener la URL del checkout. \\
-  POST & /billing/sync & Sincronizar la suscripción tras volver del checkout. \\
-  PUT & /billing/subscription & Cambiar de plan. \\
-  DELETE & /billing/subscription & Cancelar la suscripción. \\
-\end{tablaendpoints}
+Los endpoints de este componente se detallan en la Tabla~\ref{tab:endpoints_billing}.
 
 \section{Persistencia y caché}
 Los adaptadores de persistencia y caché, en los paquetes \texttt{mongo} y \texttt{redis}, proveen las implementaciones concretas de los puertos de infraestructura de los que dependen los servicios.
