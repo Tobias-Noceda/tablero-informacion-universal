@@ -76,7 +76,7 @@ Los precios de cada plan se presentan en la Tabla~\ref{tab:planes_precios}. El i
 
 \subsection{Supuestos}
 \begin{enumerate}
-  \item El pico de usuarios concurrentes es el 10~\% de los usuarios totales. El objetivo de 500.000 concurrentes equivale a 5.000.000 de usuarios.
+  \item El pico de usuarios concurrentes es el 10~\% de los usuarios totales. El hito más alto analizado, de 500.000 concurrentes, equivale a 5.000.000 de usuarios y se incluye como caso extremo para estudiar el escalamiento.
   \item La concurrencia promedio del mes es el 30~\% del pico.
   \item Un usuario concurrente mantiene abierto un tablero con 10 tarjetas que consultan una fuente externa. La aplicación consulta cada tarjeta con un intervalo medio de 300 segundos. El plan Free fija un mínimo de 600 segundos, por lo que las cifras de costo de este capítulo son un límite superior: el tráfico de los usuarios gratuitos es la mitad del supuesto.
   \item De lo anterior resultan 0,038 solicitudes por segundo por usuario concurrente, incluida la carga del tablero y la reconexión del WebSocket, y 3.200 solicitudes mensuales por usuario total. La red de distribución suma 800 solicitudes de archivos estáticos por usuario.
@@ -239,6 +239,31 @@ La misma cuenta se repite en los demás hitos en la Tabla~\ref{tab:cobertura_hit
   \label{tab:cobertura_hitos}
 \end{table}
 
+\subsection{Escenarios de adopción y consumo}
+\label{sec:escenarios}
+Las cifras anteriores dependen de dos supuestos que no pudieron comprobarse, ya que el producto todavía no tiene usuarios: qué proporción de ellos paga y cuánto consume cada uno. La Tabla~\ref{tab:escenarios} muestra qué ocurre si varían a la vez. El escenario pesimista reduce la conversión al 1~\% y duplica el costo de infraestructura, el base corresponde al desarrollado hasta aquí, y el optimista eleva la conversión al 5~\%, el extremo superior de la referencia citada.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l r r r r}
+    \toprule
+    Usuarios & Pesimista & Base & Optimista & Conversión mínima \\
+     & (1~\%, costo doble) & (3~\%) & (5~\%) & para cubrir el costo base \\
+    \midrule
+    1.000 & 76,5~\% & 12,7~\% & 7,6~\% & 0,38~\% \\
+    10.000 & 41,5~\% & 6,9~\% & 4,1~\% & 0,21~\% \\
+    100.000 & 26,4~\% & 4,4~\% & 2,6~\% & 0,13~\% \\
+    500.000 & 23,8~\% & 4,0~\% & 2,4~\% & 0,12~\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Costo de infraestructura como proporción del ingreso neto según el escenario}
+  \label{tab:escenarios}
+\end{table}
+
+En los tres escenarios el ingreso supera al costo de infraestructura, aunque en el pesimista el margen con 1.000 usuarios es reducido. Estos resultados deben leerse con tres condiciones. Primero, solo consideran la infraestructura: no incluyen sueldos, impuestos, soporte ni la adquisición de usuarios, que en un producto de este tipo suelen ser los costos principales. Segundo, un pico de usuarios concurrentes del 10~\% es un supuesto conservador; si fuera menor, el costo también lo sería. Tercero, la cantidad de usuarios de cada hito es una hipótesis para dimensionar el sistema y no una proyección de crecimiento.
+
 \subsection{Justificación del precio de cada plan}
 \textbf{Free.} Con el mínimo de 10 minutos, un usuario gratuito típico genera 1.600 solicitudes mensuales y cuesta entre USD 0,002 y 0,025 por mes según el hito. Con el tablero al límite (25 nodos, 600 segundos) y 8 horas diarias de uso cuesta USD 0,07. Cada pagador sostiene a 32 usuarios gratuitos, con un costo conjunto inferior a USD 0,80.
 
@@ -267,7 +292,7 @@ Las siguientes cifras no pudieron verificarse con fuentes primarias y quedan suj
 \begin{itemize}
   \item MongoDB no publica las operaciones por segundo de cada nivel dedicado. Los niveles indicados son estimaciones y requieren una prueba de carga.
   \item El costo de la migración a AWS proviene de fuentes con interés comercial. No se halló un caso independiente.
-  \item La distribución de pagadores entre Pro y Max es un supuesto.
+  \item La proporción de usuarios que paga y su distribución entre Pro y Max son supuestos. La Sección~\ref{sec:escenarios} muestra el efecto de variar la primera.
   \item Mercado Pago no documenta el monto mínimo de una suscripción ni el cobro en dólares para cuentas argentinas.
   \item Las tarifas de red del plan Pro de Redis Cloud no están publicadas.
   \item El nivel plano de red de Vercel declara que el tráfico excedente no se factura dentro de un uso razonable. Las cifras suponen el caso desfavorable de facturación por uso.

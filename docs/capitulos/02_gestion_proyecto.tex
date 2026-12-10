@@ -59,7 +59,7 @@ En base a la complejidad de las tareas, en conjunto a la disponibilidad del equi
 \end{figure}
 
 \section{Ejecución real del proyecto}
-El trabajo se desarrolló de forma ordenada y estructurada, siguiendo el diagrama de Gantt presentado en la sección anterior. Sin embargo, se produjo un desvío con la organización original, dado que se decidió postergar la implementación del sistema de monetización hasta luego de integrar el servicio de MCPs en el producto.
+El trabajo siguió el orden general del diagrama de Gantt presentado en la sección anterior. Sin embargo, se produjo un desvío con la organización original, dado que se decidió postergar la implementación del sistema de monetización hasta luego de integrar el servicio de MCPs en el producto.
 
 La Figura~\ref{fig:cronograma_actualizado} presenta el cronograma actualizado, en el cual la fase de monetización se desplaza al final del proyecto, luego del desarrollo de la API y del servidor MCP, y se incorporan las actualizaciones en tiempo real y una etapa final de revisión de calidad y corrección de errores.
 
@@ -69,6 +69,74 @@ La Figura~\ref{fig:cronograma_actualizado} presenta el cronograma actualizado, e
   \caption{Cronograma del proyecto actualizado}
   \label{fig:cronograma_actualizado}
 \end{figure}
+
+La Tabla~\ref{tab:iteraciones} resume el avance del proyecto. Se reconstruyó a partir de las fechas de los commits y de las solicitudes de incorporación de cambios (PR) del repositorio, y agrupa las iteraciones según el objetivo que compartían.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth}}
+  \toprule
+  \textbf{Período} & \textbf{Objetivo} & \textbf{Resultado integrado} & \textbf{Ajuste posterior} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Período} & \textbf{Objetivo} & \textbf{Resultado integrado} & \textbf{Ajuste posterior} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Resumen de las iteraciones, agrupadas según lo integrado en el repositorio}
+  \label{tab:iteraciones}
+  \endlastfoot
+  Junio & Contar con un tablero utilizable. & Tableros, tarjetas e hilos persistentes, la primera interfaz y las primeras integraciones. & Se separó el motor que consulta las fuentes del que interpreta la respuesta, para admitir HTML además de JSON. \\
+  Agosto, primera quincena & Ampliar el catálogo de integraciones. & Integraciones en JSON y HTML, pruebas automáticas e integración continua del backend (PR 4, 6 y 7). & Varias APIs requerían una clave, por lo que se adelantó el manejo de credenciales. \\
+  Agosto, segunda quincena & Proteger las credenciales. & Primera versión de la bóveda de secretos con OAuth2 y cursores en vivo (PR 9, 13 y 14). & Las credenciales por tablero no alcanzaban para un equipo: se planificaron ámbitos y permisos. \\
+  Septiembre & Desplegar el sistema y colaborar en tiempo real. & Despliegue en Vercel con WebSockets, y bóveda con ámbitos, permisos y rotación de claves (PR 17 a 20). & Para decidir quién accede a cada recurso hacía falta una autenticación propia. \\
+  Fines de septiembre a mediados de octubre & Incorporar usuarios y permisos. & Inicio de sesión, roles, organizaciones, tarjetas de API propia y correos (PR 23, 25 y 30). & Se postergó la monetización y se priorizó el servidor MCP. \\
+  Segunda quincena de octubre & Conectar agentes de IA. & Gestión de tableros y primera versión del servidor MCP (PR 35 y 36). & El uso con un agente mostró que faltaban operaciones para editar y relacionar memorias. \\
+  Primera quincena de noviembre & Completar el alcance. & Servidor MCP ampliado, catálogo editable, vista en teléfonos, estilos, planes y suscripciones (PR 38 a 51). & Se dejó de sumar funcionalidades para concentrarse en la validación. \\
+  Segunda quincena de noviembre & Validar el sistema. & Pruebas de concurrencia, seguridad, punta a punta y rendimiento, con la corrección de los defectos encontrados, y mejoras de uso (PR 54 a 78). & Se agregó evidencia para cada requisito. \\
+  Diciembre & Cerrar la entrega. & Cobertura de los flujos restantes, pruebas ante fallas, evaluación de la memoria de agentes e informe final (PR 79). & --- \\
+\end{longtable}
+\endgroup
+
+Para cuantificar los desvíos, la Tabla~\ref{tab:desvios} compara el cronograma inicial con la fecha en que la última parte de cada fase se incorporó a la rama principal.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth}}
+  \toprule
+  \textbf{Fase} & \textbf{Fin previsto} & \textbf{Fin real} & \textbf{Desvío} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Fase} & \textbf{Fin previsto} & \textbf{Fin real} & \textbf{Desvío} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Fin previsto en el cronograma inicial y fin real de cada fase}
+  \label{tab:desvios}
+  \endlastfoot
+  Interfaz y persistencia & Fines de junio & Fines de junio & Sin desvío \\
+  Integración con APIs preestablecidas & Principios de julio & 14 de agosto & Unas 6 semanas \\
+  Integración personalizada con APIs & Mediados de agosto & 13 de octubre & Unas 8 semanas \\
+  Actualizaciones en tiempo real & Mediados de septiembre & 21 de septiembre & Menos de 1 semana \\
+  Memoria de agentes y servidor MCP & Mediados de noviembre & 10 de noviembre & Sin desvío \\
+  Monetización & Fines de octubre & 14 de noviembre & Unas 3 semanas \\
+\end{longtable}
+\endgroup
+
+El mayor atraso se dio en las integraciones personalizadas. Permitir que un usuario conectara una API propia exigía resolver antes dónde guardar sus credenciales y quién podía usarlas, por lo que se desarrollaron la bóveda de secretos, la autenticación, los roles y las organizaciones. Ninguno de estos componentes figuraba en el cronograma inicial, y su desarrollo ocupó buena parte del período entre mediados de agosto y mediados de octubre. El atraso se absorbió postergando la monetización, que no bloqueaba a las demás fases, de modo que el servidor MCP se completó en el plazo previsto.
+
+\subsection{Ejemplo de trazabilidad de un cambio}
+El siguiente caso muestra el recorrido de un cambio, desde su detección hasta su incorporación al producto:
+\begin{enumerate}
+  \item \textbf{Origen.} Al revisar los límites de los planes se planteó si podían superarse mediante solicitudes simultáneas. Una prueba que crea tableros en paralelo confirmó el defecto.
+  \item \textbf{Cambio.} El PR 62 incorporó turnos para las creaciones que cuentan contra un límite, en cuatro commits que abarcan tableros, tarjetas, miembros, plantillas, credenciales y tokens.
+  \item \textbf{Verificación.} Las pruebas \path{TestEndToEnd_ParallelCreationsStayWithinThePlan} y \path{TestEndToEnd_ParallelCardsStayWithinThePlan} se ejecutan en GitHub Actions ante cada cambio, contra instancias reales de MongoDB y Redis.
+  \item \textbf{Resultado.} El cambio se incorporó a la rama principal el 21 de noviembre, y Vercel lo publicó en producción. El caso figura como corregido en la Tabla~\ref{tab:defectos}.
+\end{enumerate}
 
 Las tareas se distribuyeron entre los integrantes del equipo de forma equitativa, estableciendo objetivos bimensuales y reuniones semanales de avances. Esta organización le dio al equipo gran flexibilidad de desarrollo y autogestión, permitiendo a cada uno enfocarse en la tarea a mano.
 

@@ -26,7 +26,7 @@ El proyecto se propuso desarrollar una aplicación web que reúna en tableros vi
   Actualizar el contenido de forma automática. & Cada tarjeta se actualiza con su propia frecuencia. Si la fuente falla, se conserva el último dato con un aviso. & RF-09 & Cumplido \\
   Almacenar de forma segura las credenciales. & Se guardan cifradas y su valor no vuelve al cliente. Se verifica con pruebas sobre la base de datos, la API y la interfaz. & RF-14, RNF-02 & Cumplido \\
   Compartir tableros y reflejar los cambios en tiempo real. & Roles de editor y lector, y organizaciones. En producción, el 95~\% de los cambios llegó en menos de 114~ms con hasta 25 clientes. & RF-13, RF-15, RF-16, RNF-01 & Cumplido \\
-  Exponer los tableros a agentes mediante un servidor MCP. & 15 herramientas para leer y modificar tableros y memorias, con los permisos del usuario. Falta medir cuánto mejora las respuestas de un agente. & RF-10, RF-11, RNF-06 & Cumplido, con evaluación pendiente \\
+  Exponer los tableros a agentes mediante un servidor MCP. & 15 herramientas para leer y modificar tableros y memorias, con los permisos del usuario. En la evaluación, un agente pasó de responder bien el 17~\% de las preguntas al 90~\% (Sección~\ref{sec:evaluacion_memoria}). & RF-10, RF-11, RNF-06 & Cumplido \\
 \end{longtable}
 \endgroup
 
@@ -40,6 +40,8 @@ Desde el punto de vista técnico, se destacan:
   \item Un servidor MCP que representa las memorias de un agente como un grafo visible, incluidas memorias que se actualizan desde una fuente externa.
 \end{itemize}
 
+La evaluación mostró además el valor de que las memorias estén a la vista: un error del agente se detectó en una tarjeta, y al corregirla el agente comenzó a responder bien.
+
 Las pruebas también produjeron mejoras concretas. Las de concurrencia, seguridad y rendimiento detectaron defectos que no se habían observado durante el uso y que se corrigieron antes de la entrega (Tabla~\ref{tab:defectos}).
 
 \section{Limitaciones}
@@ -47,7 +49,7 @@ Las pruebas también produjeron mejoras concretas. Las de concurrencia, segurida
   \item \textbf{Capacidad.} La cantidad de usuarios que soporta el sistema en producción es una estimación teórica y no se comprobó con una prueba de carga (Sección~\ref{sec:capacidad}).
   \item \textbf{Mediciones.} Las de rendimiento se realizaron una sola vez y desde una única máquina, y la disponibilidad se midió durante 18 días.
   \item \textbf{Beneficio para el usuario.} No se midió cuánto tiempo ahorra un tablero frente a reunir la misma información con las herramientas habituales.
-  \item \textbf{Memoria de agentes.} Se comprobó que las herramientas funcionan, pero no se comparó el desempeño de un agente con y sin esta memoria.
+  \item \textbf{Memoria de agentes.} La evaluación se realizó con un único caso, un solo modelo y 15 memorias. No se comparó con otras soluciones ni se probó con una cantidad grande de memorias.
   \item \textbf{Dependencia de terceros.} Las tarjetas conectadas a una fuente externa dependen de la disponibilidad y de los límites de uso de las APIs que consultan.
   \item \textbf{Inicio de sesión y Redis.} Si Redis no está disponible no es posible iniciar sesión, y las tarjetas demoran unos 5 segundos más en responder.
   \item \textbf{Costos e ingresos.} Las cifras del Capítulo~\ref{chap:monetizacion} son proyecciones basadas en supuestos de adopción y consumo.
@@ -56,7 +58,7 @@ Las pruebas también produjeron mejoras concretas. Las de concurrencia, segurida
 \section{Trabajo futuro}
 Las líneas de continuidad se ordenan según su prioridad:
 \begin{enumerate}
-  \item \textbf{Evaluar la memoria de agentes} con un conjunto de consultas, comparando las respuestas con y sin memoria persistente, a partir de los criterios de LoCoMo \cite{maharana2024} y LongMemEval \cite{wu2024}.
+  \item \textbf{Ampliar la evaluación de la memoria de agentes} con los conjuntos públicos LoCoMo \cite{maharana2024} y LongMemEval \cite{wu2024}, otros modelos y tableros con cientos de memorias, y reducir la cantidad de datos que el agente necesita leer para responder.
   \item \textbf{Reducir la dependencia de Redis}, acortando la espera cuando no responde y permitiendo el inicio de sesión sin él.
   \item \textbf{Validar la capacidad} con una prueba de carga coordinada con el proveedor, antes de crecer en cantidad de usuarios.
   \item \textbf{Exportar un tablero y compartirlo mediante un enlace público} de solo lectura, la parte del RF-13 que no se implementó.

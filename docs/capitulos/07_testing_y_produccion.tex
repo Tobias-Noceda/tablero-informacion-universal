@@ -288,6 +288,56 @@ Según esos supuestos, un usuario concurrente con un tablero de 10 tarjetas gene
 
 Esta cifra es una estimación y no una capacidad comprobada. No contempla las escrituras ni el aumento de la latencia bajo carga, y debe validarse con una prueba de carga antes de operar a esa escala.
 
+\section{Evaluación de la memoria de agentes}
+\label{sec:evaluacion_memoria}
+Las pruebas anteriores verifican que las herramientas del servidor MCP funcionan, pero no que la memoria resulte útil. Para evaluarlo se midió cuánto recuerda un agente de conversaciones anteriores con y sin ella.
+
+\subsection{Método}
+Se redactaron cuatro conversaciones sobre un proyecto ficticio, con decisiones, motivos, responsables y fechas. La última modifica datos de las anteriores. Cada una se entregó a un agente en una sesión independiente, con la única indicación de guardar en el tablero lo que pudiera servir más adelante. Qué guardar y cómo relacionarlo quedó a su criterio.
+
+Luego se le hicieron 24 preguntas, cada una en una sesión nueva y sin acceso a las conversaciones, en tres condiciones: sin memoria, con el tablero, y con el texto de las cuatro conversaciones incluido en la consulta, como referencia de lo que respondería si no olvidara nada. Cada pregunta se repitió tres veces, con un total de 216 respuestas. Las preguntas se agrupan en cinco tipos, inspirados en los de LongMemEval \cite{wu2024}: hechos, motivos, datos que cambiaron, datos que se actualizan en una fuente externa e información que nunca se mencionó, en cuyo caso lo correcto es responder que no se sabe. Se utilizó el modelo Claude Haiku 5.5, y las respuestas se evaluaron con criterios definidos en el repositorio, cuyos desaciertos se revisaron a mano. Una corrida preliminar sirvió para ajustar esos criterios y se descartó.
+
+\subsection{Resultados}
+El agente creó 15 memorias y 23 relaciones. Para un dato que el usuario pidió consultar más adelante creó por su cuenta una memoria viva, conectada a la fuente. La Tabla~\ref{tab:evaluacion_memoria} presenta las respuestas correctas.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l r r r}
+    \toprule
+    Tipo de pregunta & Sin memoria & Con el tablero & Con todo el historial \\
+    \midrule
+    Hechos & 0 de 18 & 15 de 18 & 17 de 18 \\
+    Motivos & 0 de 18 & 17 de 18 & 18 de 18 \\
+    Datos que cambiaron & 0 de 12 & 9 de 12 & 12 de 12 \\
+    Datos de una fuente externa & 0 de 12 & 12 de 12 & 0 de 12 \\
+    Información nunca mencionada & 12 de 12 & 12 de 12 & 12 de 12 \\
+    \midrule
+    \textbf{Total} & \textbf{12 de 72 (17~\%)} & \textbf{65 de 72 (90~\%)} & \textbf{59 de 72 (82~\%)} \\
+    \midrule
+    Tiempo de respuesta (mediana) & 1,8 s & 4,4 s & 1,3 s \\
+    Tokens de entrada (mediana) & 700 & 48.400 & 1.500 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Respuestas correctas de un agente según la memoria disponible}
+  \label{tab:evaluacion_memoria}
+\end{table}
+
+Sin memoria, el agente solo acierta cuando lo correcto es admitir que no sabe. Con el tablero recupera la mayor parte de lo conversado, y responde además con el valor vigente de un dato externo, algo que el historial no permite: ese dato había cambiado después de la última conversación.
+
+Si se excluye ese tipo de pregunta, incluir todo el historial es más preciso (59 de 60 frente a 53 de 60), más rápido y requiere menos tokens. Es un resultado esperable con cuatro conversaciones breves, que entran completas en una consulta. El uso de una memoria externa se justifica cuando el historial no está disponible, por tratarse de otra sesión u otro asistente, o cuando es demasiado extenso. Esta última situación no se evaluó.
+
+\subsection{Corrección de una memoria por parte del usuario}
+De los siete errores con el tablero, tres corresponden a una misma memoria. El usuario había dicho que una entrega se corrió <<del 14 de marzo al 11 de abril>>, y el agente lo interpretó como un período. A partir de entonces respondió mal esa pregunta las tres veces.
+
+El error quedó a la vista en el título de una tarjeta. Al corregir su texto, como lo haría una persona desde el tablero, el agente respondió bien las tres veces siguientes, sin otra intervención. El caso ilustra el beneficio que busca el proyecto: un error de la memoria puede detectarse y corregirse donde el usuario ya trabaja.
+
+De los errores restantes, tres se debieron a que el agente confundió el tablero con el proyecto del mismo nombre, y en el último no relacionó dos memorias que había guardado.
+
+\subsection{Limitaciones de la evaluación}
+La evaluación es pequeña: un único proyecto ficticio, un solo modelo y preguntas redactadas por el propio equipo. Los resultados muestran que la memoria cumple su función, pero no permiten compararla con otras soluciones ni anticipar su comportamiento con cientos de memorias. El costo también es relevante, ya que cada respuesta requiere varias consultas al tablero.
+
 \section{Disponibilidad y comportamiento ante fallas}
 \label{sec:disponibilidad}
 Desde el 21 de noviembre de 2026, un servicio de monitoreo externo (UptimeRobot) consulta cada cinco minutos el estado de la aplicación en producción. La consulta se realiza a un endpoint que verifica la conexión con MongoDB y con Redis, y que responde con error cuando MongoDB no está disponible, ya que sin ella la aplicación no puede usarse. La Figura~\ref{fig:uptime} muestra el resultado al 9 de diciembre: 18 días de funcionamiento continuo, con una disponibilidad del 100~\% y sin incidentes. El porcentaje de los últimos 30 días que informa la herramienta corresponde a ese período, ya que el monitoreo no existía antes. El plazo es insuficiente para asegurar un nivel de disponibilidad anual, que además depende de los proveedores utilizados.
@@ -357,7 +407,7 @@ Las Tablas~\ref{tab:trazabilidad_rf} y \ref{tab:trazabilidad_rnf} vinculan cada 
   RF-08 & \path{services/postits}, \path{ports/executer} & CP-08, CP-09\newline \path{preview.spec.ts}\newline \path{curl.spec.ts} & Implementado \\
   RF-09 & \path{services/postits}, \path{ports/redis} & CP-10\newline \path{postit-results.spec.ts}\newline \path{card-detail.spec.ts} & Implementado \\
   RF-10 & \path{mcp}, \path{services/tokens} & SEC-09\newline \path{mcp/test/e2e.test.ts} & Redefinido \\
-  RF-11 & \path{mcp} & \path{mcp/test/e2e.test.ts} & Redefinido \\
+  RF-11 & \path{mcp} & \path{mcp/test/e2e.test.ts}\newline Tabla~\ref{tab:evaluacion_memoria} & Redefinido \\
   RF-12 & \path{services/postits} & \path{styles.spec.ts}\newline \path{TestStylePostIt_StylesTheCardOnItsBoard} & Implementado \\
   RF-13 & \path{services/boards}, \path{services/access} & SEC-03, SEC-05\newline \path{sharing.spec.ts} & Redefinido \\
   RF-14 & \path{services/secrets} & SEC-01, SEC-02, SEC-06, SEC-12\newline \path{oauth2.spec.ts} & Implementado \\
@@ -405,6 +455,44 @@ El desarrollo se encuentra actualmente en producción, disponible desde la url d
   \item \textbf{Link al repo de Github:} \url{https://github.com/Tobias-Noceda/tablero-informacion-universal}
 \end{itemize}
 
+\subsection{Flujos completos}
+\label{sec:flujos}
+La Tabla~\ref{tab:flujos} resume los cinco flujos principales de la aplicación, con lo observado al ejecutarlos. Los cuatro primeros pueden reproducirse con las pruebas \path{boards.spec.ts}, \path{preview.spec.ts}, \path{card-detail.spec.ts} y \path{collaboration.spec.ts}, y el quinto, con los scripts de la carpeta \path{perf/memory} del repositorio.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth}}
+  \toprule
+  \textbf{Flujo y objetivo} & \textbf{Recorrido} & \textbf{Resultado observado} & \textbf{Limitaciones conocidas} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Flujo y objetivo} & \textbf{Recorrido} & \textbf{Resultado observado} & \textbf{Limitaciones conocidas} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Flujos completos de la aplicación}
+  \label{tab:flujos}
+  \endlastfoot
+  \textbf{Crear un tablero.} Empezar a organizar información. & Desde la pantalla de inicio se elige un nombre y, si se desea, un tablero de ejemplo. Luego se arrastran tarjetas y se conectan con hilos. & El tablero conserva las tarjetas, sus posiciones y los hilos al recargar la página. & Desde un teléfono solo puede consultarse. \\
+  \textbf{Integrar una fuente externa.} Mostrar un dato de una API. & Se agrega una tarjeta de API propia con su dirección, se prueba el pedido y se elige el dato sobre la respuesta obtenida. Si la API lo requiere, se selecciona una credencial. & La tarjeta muestra el dato elegido. Si el pedido falla, se indica qué revisar antes de guardar. & Solo admite peticiones \texttt{GET} y \texttt{POST}, con respuesta en JSON o HTML. \\
+  \textbf{Actualizar los datos.} Ver siempre información vigente. & La tarjeta vuelve a consultar su fuente según el intervalo configurado. & Dentro del intervalo se usa el resultado guardado, sin consultar la fuente. Si la actualización falla, se conserva el último dato con su hora y el motivo. & El intervalo mínimo depende del plan, entre 1 y 10 minutos. \\
+  \textbf{Colaborar.} Trabajar varias personas sobre un tablero. & El dueño comparte el tablero. Con dos personas conectadas, una mueve y agrega tarjetas. & La otra persona ve los cambios sin recargar: 18~ms en el entorno local, y hasta 114~ms (p95) en producción. & Si dos personas editan a la vez la misma configuración, prevalece la última. \\
+  \textbf{Conectar un agente.} Que un asistente use los tableros como memoria. & El usuario crea un token en su perfil y configura su asistente. En conversaciones posteriores, el agente guarda y consulta memorias. & El agente creó y relacionó las memorias por su cuenta (Figura~\ref{fig:tablero_memorias}), y las utilizó para responder (Sección~\ref{sec:evaluacion_memoria}). & Requiere un plan pago. El agente ubica las tarjetas sin evitar que se superpongan, por lo que conviene ordenarlas a mano. \\
+\end{longtable}
+\endgroup
+
+La Figura~\ref{fig:tablero_memorias} muestra el tablero que construyó un agente durante la evaluación de la Sección~\ref{sec:evaluacion_memoria}. El contenido, los hilos y sus nombres son los que definió el agente; solo se reacomodaron las tarjetas para evitar superposiciones. La tarjeta de incidencias es una memoria viva, cuyo valor se obtiene de una fuente externa. La de la primera entrega contiene el error que se analiza en esa sección.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figuras/tablero-memorias-agente.png}
+  \caption{Tablero con las memorias creadas por un agente de inteligencia artificial}
+  \label{fig:tablero_memorias}
+\end{figure}
+
+\subsection{Vistas de la interfaz}
 El acceso a la aplicación comienza con el inicio de sesión, que admite correo y contraseña o una cuenta de Google, y con el registro de nuevos usuarios, quienes deben verificar su correo antes de ingresar (RF-01 y RF-02). Las Figuras~\ref{fig:ui_login} y \ref{fig:ui_registro} muestran ambas pantallas.
 
 \begin{figure}[H]
