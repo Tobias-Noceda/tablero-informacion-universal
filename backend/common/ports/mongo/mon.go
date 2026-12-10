@@ -457,6 +457,9 @@ func (db *MongoDB) ConnectPostIts(boardID uuid.UUID, strand models.Strand) (*mod
 		},
 		bson.M{"$addToSet": bson.M{"strands": strand}},
 	)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, infrastructure.ErrCardNotOnBoard
+	}
 	if err != nil {
 		return nil, err
 	}

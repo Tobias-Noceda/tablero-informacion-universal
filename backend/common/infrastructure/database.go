@@ -10,6 +10,9 @@ import (
 // ErrStrandNotFound reports a strand that is not on the board.
 var ErrStrandNotFound = errors.New("strand not found")
 
+// ErrCardNotOnBoard reports a strand towards a card that is not on the board.
+var ErrCardNotOnBoard = errors.New("card not on the board")
+
 // ErrPostItNotOnBoard reports a card that is not on the board.
 var ErrPostItNotOnBoard = errors.New("post-it not on the board")
 
