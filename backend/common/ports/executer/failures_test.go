@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/Secreto31126/tesis/common/infrastructure"
 	"github.com/Secreto31126/tesis/common/models"
@@ -89,6 +90,20 @@ func TestExecute_QueryFailures(t *testing.T) {
 				t.Errorf("err = %v, want a query failure", err)
 			}
 		})
+	}
+}
+
+// A projection that would run for minutes is cut at QUERY_TIMEOUT, so one card
+// cannot hold the process.
+func TestExecute_ACostlyQueryIsCutShort(t *testing.T) {
+	start := time.Now()
+	_, err := New().Execute(cardAt(t, answering(t, http.StatusOK, `{"a":1}`), map[string]string{"out": "[range(1e12)] | length"}))
+
+	if !errors.Is(err, infrastructure.ErrQueryFailed) {
+		t.Errorf("err = %v, want a query failure", err)
+	}
+	if elapsed := time.Since(start); elapsed > 20*QUERY_TIMEOUT {
+		t.Errorf("the query ran for %v with a %v limit", elapsed, QUERY_TIMEOUT)
 	}
 }
 

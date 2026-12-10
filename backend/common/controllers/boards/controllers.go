@@ -67,6 +67,8 @@ func (ctrl *Controller) fail(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "owner_role"})
 	case errors.Is(err, b_srv.ErrStrandNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": "strand_not_found"})
+	case errors.Is(err, infrastructure.ErrCardNotOnBoard):
+		c.JSON(http.StatusNotFound, gin.H{"error": "card_not_found"})
 	case errors.Is(err, b_srv.ErrInvalidStrand):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_strand"})
 	case errors.Is(err, b_srv.ErrRateLimited):
