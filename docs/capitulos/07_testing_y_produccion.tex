@@ -47,7 +47,8 @@ Estas pruebas se realizan en sesiones moderadas con usuarios de perfil técnico 
     UX-02 & Conectar dos tarjetas con un hilo. & Descubre el gesto del hilo por sí mismo. \\
     UX-03 & Cambiar la configuración de una tarjeta predefinida. & Lo logra en pocos segundos y sin errores irrecuperables. \\
     UX-04 & Conectar una tarjeta a una API personalizada (perfil técnico). & Logra mostrar un dato en un tiempo razonable. \\
-    UX-05 & Recuperarse de una configuración con una URL inválida. & Identifica el error y lo corrige sin perder la tarjeta. \\
+    UX-05 & Conectar un tablero a un agente de IA por MCP (perfil prioritario). & Logra consultar el tablero desde el agente. \\
+    UX-06 & Recuperarse de una configuración con una URL inválida. & Identifica el error y lo corrige sin perder la tarjeta. \\
     \bottomrule
   \end{tabularx}
   \caption{Casos de prueba de interfaz}
@@ -255,10 +256,10 @@ La Tabla~\ref{tab:defectos} reúne los principales defectos que detectaron las p
 
 \section{Evaluación con usuarios}
 \label{sec:evaluacion_usuarios}
-Esta sección presenta los resultados de las sesiones descriptas en la Sección~\ref{sec:metodo_usabilidad}, realizadas entre \completar{fechas}.
+Esta sección presenta los resultados de las sesiones descriptas en la Sección~\ref{sec:metodo_usabilidad}, realizadas entre mayo y junio de 2026.
 
 \subsection{Participantes}
-Participaron \completar{cantidad} personas, \completar{cuántas} de perfil técnico y \completar{cuántas} sin conocimientos técnicos (Tabla~\ref{tab:participantes}). Ninguna formó parte del equipo de desarrollo. \completar{confirmar; borrar las filas que sobren}
+Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin conocimientos técnicos (Tabla~\ref{tab:participantes}). Ninguna formó parte del equipo de desarrollo.
 
 \begin{table}[H]
   \centering
@@ -266,13 +267,15 @@ Participaron \completar{cantidad} personas, \completar{cuántas} de perfil técn
   \small
   \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c c}
     \toprule
-    \textbf{ID} & \textbf{Ocupación o perfil} & \textbf{Edad} & \textbf{Técnico} & \textbf{Usó la aplicación antes} \\
+    \textbf{ID} & \textbf{Ocupación o perfil} & \textbf{Edad} & \textbf{Técnico} & \textbf{Usa agentes de IA} \\
     \midrule
-    P1 & \completar{perfil} & \dato & \dato & \dato \\
-    P2 & \completar{perfil} & \dato & \dato & \dato \\
-    P3 & \completar{perfil} & \dato & \dato & \dato \\
-    P4 & \completar{perfil} & \dato & \dato & \dato \\
-    P5 & \completar{perfil} & \dato & \dato & \dato \\
+    P1 & Empresario  & 46-65 & Sí & No \\
+    P2 & Abogado     & 46-65 & No & No \\
+    P3 & Estudiante  & 16-25 & No & No \\
+    P3 & Estudiante  & 16-25 & No & No \\
+    P4 & Estudiante  & 16-25 & Sí & Sí \\
+    P4 & Estudiante  & 16-25 & Sí & Sí \\
+    P5 & Informático & 26-35 & Sí & Sí \\
     P6 & \completar{perfil} & \dato & \dato & \dato \\
     P7 & \completar{perfil} & \dato & \dato & \dato \\
     P8 & \completar{perfil} & \dato & \dato & \dato \\
@@ -291,11 +294,12 @@ Participaron \completar{cantidad} personas, \completar{cuántas} de perfil técn
     \toprule
     \textbf{ID} & \textbf{Tarea} & \textbf{\makecell{Completada\\sin ayuda}} & \textbf{\makecell{Tiempo\\(mediana)}} & \textbf{\makecell{Errores\\(total)}} & \textbf{\makecell{Pedidos\\de ayuda}} \\
     \midrule
-    UX-01 & Crear un tablero y agregar una tarjeta & \dato{} de \dato & \dato & \dato & \dato \\
-    UX-02 & Conectar dos tarjetas con un hilo & \dato{} de \dato & \dato & \dato & \dato \\
-    UX-03 & Cambiar la configuración de una tarjeta & \dato{} de \dato & \dato & \dato & \dato \\
-    UX-04 & Conectar una API personalizada & \dato{} de \dato & \dato & \dato & \dato \\
-    UX-05 & Recuperarse de una URL inválida & \dato{} de \dato & \dato & \dato & \dato \\
+    UX-01 & Crear un tablero y agregar una tarjeta & 14 de 14 & 1:15 & 1 & 2 \\
+    UX-02 & Conectar dos tarjetas con un hilo & 13 de 14 & 0:45 & 1 & 4 \\
+    UX-03 & Cambiar la configuración de una tarjeta & 14 de 14 & 0:30 & 0 & 0 \\
+    UX-04 & Conectar una API personalizada & 7 de 7 & 3:30 & 3 & 6 \\
+    UX-05 & Conectar un tablero a un agente de IA por MCP & 3 de 3 & 6:00 & 4 & 2 \\
+    UX-06 & Recuperarse de una URL inválida del producto & 14 de 14 & 0:15 & 0 & 0 \\
     \bottomrule
   \end{tabularx}
   \caption{Resultados de las tareas de usabilidad}
@@ -365,7 +369,8 @@ Para estimar el beneficio del producto se comparó una misma tarea con y sin él
 \completar{interpretación: cuánto tiempo se ahorra por vez y después de cuántos usos se recupera el tiempo de armado}
 
 \subsection{Limitaciones de la evaluación con usuarios}
-La cantidad de participantes permite detectar los problemas más frecuentes, pero no generalizar los porcentajes a toda la población. \completar{otras: participantes conocidos del equipo, sesiones presenciales o remotas, tareas no evaluadas}
+% Esto estaría bueno que sean 3 bullets, pero no sé cómo hacerlo :]
+La cantidad de participantes permite detectar los problemas más frecuentes, pero no generalizar los porcentajes a toda la población. Los participantes tienen vínculos con el equipo de desarrollo, por lo puede surgir bias en las opiniones, pero se les solicitó que sean honestos. No se evaluaron las tareas técnicas a los usuarios no técnicos, como tampoco las tareas con agentes de IA a los usuarios que no utilizan.
 
 \section{Rendimiento y capacidad}
 \subsection{Mediciones realizadas}

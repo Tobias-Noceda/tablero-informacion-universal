@@ -30,13 +30,13 @@ Esta sección describe a quién está dirigido principalmente el producto, cómo
 \subsection{Perfil prioritario}
 Entre los usuarios representativos se definió un perfil prioritario, que orienta las decisiones cuando los intereses de los distintos grupos no coinciden.
 
-\completar{perfil elegido, en una oración. Propuesta: persona técnica que trabaja con información de varios servicios y utiliza asistentes de IA}
+Este usuario debe ser una persona técnica, que sepa manejar servicios externos como APIs y fuentes de datos, y sabe gestionar agentes de IA para coordinar y organizar tareas.
 
 Se eligió este perfil por los siguientes motivos:
 \begin{itemize}
-  \item \completar{motivo 1, por ejemplo: es quien aprovecha las funciones que distinguen al producto (APIs propias, credenciales y servidor MCP)}
-  \item \completar{motivo 2, por ejemplo: es quien contrataría un plan pago}
-  \item \completar{motivo 3, respaldado por las entrevistas}
+  \item Sabrá aprovechar las funcionalidades del producto más allá de las integraciones básicas, requiriendo APIs y credenciales propias
+  \item Utilizará las herramientas de MCP provistas por el desarrollo
+  \item Dada su capacidad técnica, sabrá valorar mejor el producto y es más probable que compre una suscripción
 \end{itemize}
 
 La Tabla~\ref{tab:tipos_usuario} compara el perfil prioritario con los secundarios.
@@ -51,7 +51,7 @@ La Tabla~\ref{tab:tipos_usuario} compara el perfil prioritario con los secundari
     \midrule
     \completar{prioritario} & \completar{necesidad} & \completar{funciones} & \completar{nivel} \\
     Persona que sigue sus finanzas o planifica un viaje & Ver datos de distintas fuentes en un solo lugar, sin configurar nada técnico. & Catálogo de integraciones y tableros de ejemplo & Bajo \\
-    Equipo de trabajo & Compartir información y trabajar a la vez sobre ella. & Organizaciones, roles y edición en tiempo real & \completar{nivel} \\
+    Equipo de trabajo & Compartir información y trabajar a la vez sobre ella. & Organizaciones, roles y edición en tiempo real & Variado según el rol dentro de la organización \\
     \bottomrule
   \end{tabularx}
   \caption{Tipos de usuario y sus necesidades}
@@ -59,11 +59,12 @@ La Tabla~\ref{tab:tipos_usuario} compara el perfil prioritario con los secundari
 \end{table}
 
 \subsection{Análisis de usuarios}
-Para comprender cómo resuelven hoy el problema se realizaron \completar{cantidad} entrevistas entre \completar{fechas}. Participaron \completar{descripción de los participantes, sin nombres}. Las preguntas principales fueron:
+Para comprender cómo resuelven hoy el problema se realizaron 6 entrevistas en mayo de 2026. Participaron 3 usuarios no técnicos, 1 usuario técnico que no utiliza agentes de IA, y 2 usuarios con el perfil prioritario. Las preguntas principales fueron:
 \begin{enumerate}
-  \item \completar{pregunta, por ejemplo: ¿qué información consulta todos los días y en cuántos lugares?}
-  \item \completar{pregunta, por ejemplo: ¿cuánto tiempo le lleva y qué es lo más molesto?}
-  \item \completar{pregunta, por ejemplo: ¿qué hace para guardar o relacionar esa información?}
+  \item ¿Qué información consulta todos los días y de cuántas fuentes cada una?
+  \item ¿Cuánto tiempo le lleva, y qué es lo que más le molesta?
+  \item ¿Centraliza o consolida esa información obtenida en un único lugar?
+  \item ¿Utiliza alguna estrategia u organización para vincular la información?
 \end{enumerate}
 
 La Tabla~\ref{tab:hallazgos_entrevistas} separa lo observado en las entrevistas de lo que el equipo suponía antes de realizarlas.
@@ -76,8 +77,8 @@ La Tabla~\ref{tab:hallazgos_entrevistas} separa lo observado en las entrevistas 
     \toprule
     \textbf{Suposición inicial} & \textbf{Lo observado} & \textbf{Consecuencia en el producto} \\
     \midrule
-    \completar{suposición} & \completar{cuántos lo confirmaron o no} & \completar{decisión} \\
-    \completar{suposición} & \completar{observado} & \completar{decisión} \\
+    La información que consultan a diario se encuentra esparcida en varias fuentes & 3 entrevistados dijeron que consultan varias fuentes a diario. Los otros 3, a menos que estén completando una tarea específica que requiera búsqueda constante, dijeron que no consultan un número fijo de fuentes a diario & Agregar diferentes estrategias y casos de usos, tanto para perfiles diarios como organización de eventos y tareas particulares \\
+    La información, una vez conseguida, queda desorganizada o se pierde & 2 entrevistados con un perfil financiero reportaron utilizar hojas de cálculo para anotar valores numéricos, 1 reportó anotar los valores en cuadernos de papel, pero el resto admitió no registrar la información obtenida & Centralizar la información en un único punto de entrada, manteniendo las fuentes actualizadas, con la opción de agregar correlaciones entre eventos y datos \\
     \completar{suposición} & \completar{observado} & \completar{decisión} \\
     \bottomrule
   \end{tabularx}
@@ -92,7 +93,7 @@ Sobre la aplicación en funcionamiento se incorporaron luego mejoras orientadas 
 
 \subsection{Método de evaluación}
 \label{sec:metodo_usabilidad}
-La interfaz se evaluó mediante sesiones moderadas, en las que cada participante realizó las tareas UX-01 a UX-05 (Tabla~\ref{tab:cp_ux}) sin ayuda y expresando en voz alta lo que pensaba. La tarea UX-04 se reservó a los participantes de perfil técnico. De cada tarea se registraron cuatro medidas: si se completó sin ayuda, el tiempo, la cantidad de errores y los pedidos de ayuda. Al finalizar, cada participante respondió el cuestionario SUS \cite{brooke1996}, de diez afirmaciones que se puntúan del 1 al 5 y cuyo resultado se expresa en una escala de 0 a 100.
+La interfaz se evaluó mediante sesiones moderadas, en las que cada participante realizó las tareas UX-01 a UX-05 (Tabla~\ref{tab:cp_ux}) sin ayuda y expresando en voz alta lo que pensaba. La tarea UX-04 se reservó a los participantes de perfil técnico y la UX-05 para aquellos que contaban con agentes de IA. De cada tarea se registraron cuatro medidas: si se completó sin ayuda, el tiempo, la cantidad de errores y los pedidos de ayuda. Al finalizar, cada participante respondió el cuestionario SUS \cite{brooke1996}, de diez afirmaciones que se puntúan del 1 al 5 y cuyo resultado se expresa en una escala de 0 a 100.
 
 Los participantes fueron informados del objetivo de la sesión y dieron su consentimiento. Sus datos se presentan de forma anónima.
 
