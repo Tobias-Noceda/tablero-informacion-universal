@@ -75,3 +75,28 @@ func TestEndToEnd_StrandStyles(t *testing.T) {
 		t.Errorf("viewer: status = %d, want 404", w.Code)
 	}
 }
+
+// A strand needs both its cards on the board: none is stored towards a card
+// that does not exist.
+func TestEndToEnd_AStrandNeedsBothCards(t *testing.T) {
+	s := newStack(t)
+	owner := s.signUp("owner")
+	board := owner.newBoard("strands")
+	defer owner.do(http.MethodDelete, "/api/v1/boards/"+board.Id.String(), nil)
+
+	var card models.PostIts
+	s.mustJSON(owner.do(http.MethodPost, "/api/v1/post-its", map[string]any{"board": board.Id, "well_known": "dolar_oficial"}), http.StatusCreated, &card)
+
+	w := owner.do(http.MethodPost, "/api/v1/boards/"+board.Id.String()+"/strands", map[string]any{"source": card.Id, "target": uuid.New()})
+	if w.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", w.Code)
+	}
+
+	stored, err := s.db.FindBoard(board.Id)
+	if err != nil {
+		t.Fatalf("find board: %v", err)
+	}
+	if len(stored.Strands) != 0 {
+		t.Errorf("a strand was stored: %+v", stored.Strands)
+	}
+}

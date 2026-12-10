@@ -59,7 +59,7 @@ func TestCheck_WithoutMongoIsDown(t *testing.T) {
 
 func TestCheck_AStoreThatHangsCountsAsDown(t *testing.T) {
 	svc := New(fakePinger{block: true}, fakePinger{block: true}, "")
-	svc.timeout = 20 * time.Millisecond
+	svc.timeout = 200 * time.Millisecond
 
 	start := time.Now()
 	report := svc.Check(context.Background())
