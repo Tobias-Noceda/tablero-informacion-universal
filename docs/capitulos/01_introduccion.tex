@@ -28,19 +28,19 @@ Para alcanzarlo, se plantearon los siguientes objetivos específicos:
 \section{Alcance}
 El proyecto comprende el diseño, el desarrollo y la puesta en producción de una aplicación web con las siguientes capacidades:
 \begin{itemize}
-  \item Tableros con tarjetas e hilos, que pueden compartirse con otras personas y se actualizan en tiempo real.
+  \item Tableros con tarjetas e hilos, donde una tarjeta puede ser estática, como una nota o una imagen, o mostrar datos de una fuente externa. Los tableros pueden compartirse con otras personas y se actualizan en tiempo real.
   \item Un catálogo de integraciones predefinidas y la posibilidad de conectar APIs propias, mediante peticiones \texttt{GET} o \texttt{POST} con respuesta en JSON o HTML.
   \item Una bóveda para las credenciales de los servicios externos.
   \item Organizaciones, planes de uso y suscripciones pagas.
   \item Un servidor MCP para que los agentes de inteligencia artificial utilicen los tableros.
 \end{itemize}
 
-Quedan fuera del alcance las aplicaciones móviles nativas, el uso sin conexión y la escritura en los servicios externos: las tarjetas muestran información, pero no están pensadas para modificarla en su origen. En un teléfono, los tableros pueden consultarse pero no editarse.
+Quedan fuera del alcance las aplicaciones móviles nativas, el uso sin conexión y la escritura en los servicios externos: las tarjetas conectadas muestran información, pero no están pensadas para modificarla en su origen. En un teléfono, los tableros pueden consultarse pero no editarse.
 
 \section{Limitaciones y restricciones}
 El trabajo se desarrolló con las siguientes restricciones:
 \begin{itemize}
-  \item \textbf{Del dominio.} La información de cada tarjeta depende de que el servicio externo ofrezca una API o una página web accesible, y queda sujeta a su disponibilidad, sus condiciones de uso y sus límites de consultas.
+  \item \textbf{Del dominio.} Las tarjetas estáticas, como las notas y las imágenes, no dependen de ningún servicio. En cambio, las que muestran datos externos requieren que el servicio ofrezca una API o una página web accesible, y quedan sujetas a su disponibilidad, sus condiciones de uso y sus límites de consultas.
   \item \textbf{De la tecnología.} El sistema se apoya en servicios de terceros para el alojamiento, las bases de datos, los correos y los pagos, y en el nivel de servicio contratado con cada uno.
   \item \textbf{Del equipo.} El desarrollo estuvo a cargo de tres personas durante el período académico, por lo que se priorizaron las funcionalidades necesarias para cumplir los objetivos.
 \end{itemize}
