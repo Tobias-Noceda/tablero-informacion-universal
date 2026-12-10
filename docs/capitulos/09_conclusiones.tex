@@ -1,0 +1,69 @@
+% !TEX root = ../main.tex
+\chapter{Conclusiones y Trabajo Futuro}
+\label{chap:conclusiones}
+
+\section{Resultados por objetivo}
+El proyecto se propuso desarrollar una aplicación web que reúna en tableros visuales información de fuentes externas, la mantenga actualizada y exprese las relaciones entre los datos, y que ofrezca además a los agentes de inteligencia artificial un medio para gestionar sus memorias. La aplicación se encuentra en producción. La Tabla~\ref{tab:objetivos_resultados} compara cada objetivo específico con el resultado obtenido.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.39\textwidth} >{\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash}p{0.12\textwidth}}
+  \toprule
+  \textbf{Objetivo} & \textbf{Resultado y evidencia} & \textbf{Requisitos} & \textbf{Estado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Objetivo} & \textbf{Resultado y evidencia} & \textbf{Requisitos} & \textbf{Estado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Resultados obtenidos para cada objetivo específico}
+  \label{tab:objetivos_resultados}
+  \endlastfoot
+  Construir un lienzo con tarjetas que se crean, se mueven y se conectan mediante hilos. & Implementado, con estilos propios para tarjetas e hilos. Los flujos se verifican con pruebas de punta a punta. & RF-04, RF-05, RF-06, RF-12 & Cumplido \\
+  Ofrecer integraciones predefinidas y permitir APIs personalizadas. & El catálogo reúne 14 tipos de tarjeta. El usuario puede además conectar una API propia y guardarla como un tipo reutilizable. & RF-07, RF-08, RF-18, RF-19 & Cumplido \\
+  Actualizar el contenido de forma automática. & Cada tarjeta se actualiza con su propia frecuencia. Si la fuente falla, se conserva el último dato con un aviso. & RF-09 & Cumplido \\
+  Almacenar de forma segura las credenciales. & Se guardan cifradas y su valor no vuelve al cliente. Se verifica con pruebas sobre la base de datos, la API y la interfaz. & RF-14, RNF-02 & Cumplido \\
+  Compartir tableros y reflejar los cambios en tiempo real. & Roles de editor y lector, y organizaciones. En producción, el 95~\% de los cambios llegó en menos de 114~ms con hasta 25 clientes. & RF-13, RF-15, RF-16, RNF-01 & Cumplido \\
+  Exponer los tableros a agentes mediante un servidor MCP. & 15 herramientas para leer y modificar tableros y memorias, con los permisos del usuario. En la evaluación, un agente pasó de responder bien el 17~\% de las preguntas al 90~\% (Sección~\ref{sec:evaluacion_memoria}). & RF-10, RF-11, RNF-06 & Cumplido \\
+\end{longtable}
+\endgroup
+
+\section{Aportes}
+El principal aporte del proyecto es reunir en una misma herramienta tres capacidades que, entre las alternativas analizadas, se encontraron por separado (Capítulo~\ref{chap:estado_arte}): un lienzo con relaciones explícitas, tarjetas que consultan fuentes externas con credenciales protegidas, y un acceso para agentes cuyas memorias el usuario puede ver y corregir.
+
+Desde el punto de vista técnico, se destacan:
+\begin{itemize}
+  \item Una bóveda de secretos con cifrado por ámbito, que permite usar una credencial en una tarjeta sin exponerla a los demás miembros del tablero ni a los agentes.
+  \item Un motor de tarjetas declarativo, en el que una integración se define con datos y no con código, por lo que puede agregarse sin desplegar una nueva versión.
+  \item Un servidor MCP que representa las memorias de un agente como un grafo visible, incluidas memorias que se actualizan desde una fuente externa.
+\end{itemize}
+
+La evaluación mostró además el valor de que las memorias estén a la vista: un error del agente se detectó en una tarjeta, y al corregirla el agente comenzó a responder bien.
+
+Las pruebas también produjeron mejoras concretas. Las de concurrencia, seguridad y rendimiento detectaron defectos que no se habían observado durante el uso y que se corrigieron antes de la entrega (Tabla~\ref{tab:defectos}).
+
+\section{Limitaciones}
+\begin{itemize}
+  \item \textbf{Capacidad.} La cantidad de usuarios que soporta el sistema en producción es una estimación teórica y no se comprobó con una prueba de carga (Sección~\ref{sec:capacidad}).
+  \item \textbf{Mediciones.} Las de rendimiento se realizaron una sola vez y desde una única máquina, y la disponibilidad se midió durante 18 días.
+  \item \textbf{Evaluación con usuarios.} \completar{reemplazar con el tamaño de la muestra y lo que no permite concluir. Sumar a los Aportes el tiempo ahorrado (Tabla~\ref{tab:antes_despues}) y el resultado de SUS}
+  \item \textbf{Memoria de agentes.} La evaluación se realizó con un único caso, un solo modelo y 15 memorias. No se comparó con otras soluciones ni se probó con una cantidad grande de memorias.
+  \item \textbf{Dependencia de terceros.} Las tarjetas conectadas a una fuente externa dependen de la disponibilidad y de los límites de uso de las APIs que consultan.
+  \item \textbf{Inicio de sesión y Redis.} Si Redis no está disponible no es posible iniciar sesión, y las tarjetas demoran unos 5 segundos más en responder.
+  \item \textbf{Costos e ingresos.} Las cifras del Capítulo~\ref{chap:monetizacion} son proyecciones basadas en supuestos de adopción y consumo.
+\end{itemize}
+
+\section{Trabajo futuro}
+Las líneas de continuidad se ordenan según su prioridad:
+\begin{enumerate}
+  \item \textbf{Ampliar la evaluación de la memoria de agentes} con los conjuntos públicos LoCoMo \cite{maharana2024} y LongMemEval \cite{wu2024}, otros modelos y tableros con cientos de memorias, y reducir la cantidad de datos que el agente necesita leer para responder.
+  \item \textbf{Reducir la dependencia de Redis}, acortando la espera cuando no responde y permitiendo el inicio de sesión sin él.
+  \item \textbf{Validar la capacidad} con una prueba de carga coordinada con el proveedor, antes de crecer en cantidad de usuarios.
+  \item \textbf{Exportar un tablero y compartirlo mediante un enlace público} de solo lectura, la parte del RF-13 que no se implementó.
+  \item \textbf{Permitir el inicio de sesión con GitHub} y autorizar a los clientes MCP mediante OAuth, sin copiar un token.
+  \item \textbf{Agregar categorías libres a las memorias} y una búsqueda dentro del tablero.
+  \item \textbf{Incorporar una pantalla de administración} del catálogo de integraciones, que hoy se gestiona mediante la API.
+  \item \textbf{Migrar a AWS} si la adopción alcanza la escala que lo justifica (Sección~\ref{sec:migracion_aws}).
+\end{enumerate}

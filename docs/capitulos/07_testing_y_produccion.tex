@@ -1,0 +1,727 @@
+% !TEX root = ../main.tex
+\chapter{Casos de Prueba y Resultados}
+\label{chap:testing}
+
+\section{Especificación de casos de prueba}
+Para validar el sistema se definieron tres familias de pruebas: pruebas de funcionalidad, que verifican cada requisito funcional implementado de forma aislada sobre la API; pruebas de interfaz con usuarios reales, orientadas a garantizar la usabilidad del tablero; y pruebas de seguridad, centradas en los requisitos no funcionales críticos, en particular el almacenamiento seguro de credenciales del RNF-02. A continuación se presentan los casos definidos, y su resultado se detalla en la Sección~\ref{sec:resultados_testing}.
+
+\subsection{Casos de prueba de funcionalidad}
+Estos casos verifican el comportamiento esperado de cada endpoint implementado, mapeando cada prueba al requisito funcional que cubre.
+
+\begin{longtable}{>{\bfseries}l >{\bfseries}l p{0.36\textwidth} p{0.38\textwidth}}
+  \toprule
+  ID & RF & Qué se prueba & Resultado esperado \\
+  \midrule
+  \endfirsthead
+  \toprule
+  ID & RF & Qué se prueba & Resultado esperado \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Casos de prueba de funcionalidad}
+  \label{tab:cp_funcionalidad}
+  \endfoot
+  CP-01 & RF-04 & Creación de un tablero vacío. & El tablero se crea y aparece en el listado del usuario. \\
+  CP-02 & RF-05 & Agregado de una tarjeta al tablero. & La tarjeta se crea y queda asociada al tablero en su posición inicial. \\
+  CP-03 & RF-06 & Conexión de dos tarjetas mediante un hilo. & El hilo se crea y queda persistido en el tablero. \\
+  CP-04 & RF-06 & Conexión con una tarjeta inexistente. & La operación es rechazada, evitando hilos colgantes. \\
+  CP-05 & RF-06 & Eliminación de una tarjeta conectada. & Se elimina la tarjeta y sus hilos asociados, sin afectar las demás. \\
+  CP-06 & RF-07 & Ejecución de una integración predefinida (\texttt{dolar\_oficial}). & La tarjeta devuelve los datos esperados de la fuente externa. \\
+  CP-07 & RF-07 & Integración predefinida sin un parámetro requerido. & Se reporta un error explícito por la variable faltante. \\
+  CP-08 & RF-08 & Conexión a una API externa personalizada. & La tarjeta muestra el dato proyectado a partir de la respuesta. \\
+  CP-09 & RF-08 & Conexión a una URL inválida. & La tarjeta reporta el error sin romper el resto del tablero. \\
+  CP-10 & RF-09 & Lectura repetida dentro del intervalo de rate. & La segunda lectura se sirve del caché; al expirar el rate, se refresca. \\
+\end{longtable}
+
+\subsection{Casos de prueba con usuarios para validar la interfaz}
+Estas pruebas se realizan en sesiones moderadas con usuarios de perfil técnico y no técnico, observando cómo completan tareas concretas sobre el tablero sin asistencia previa, con el fin de detectar problemas de usabilidad.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+    \toprule
+    ID & Tarea del usuario & Métrica de éxito \\
+    \midrule
+    UX-01 & Crear un tablero y agregar una primera tarjeta. & La completa sin asistencia ni necesidad de documentación. \\
+    UX-02 & Conectar dos tarjetas con un hilo. & Descubre el gesto del hilo por sí mismo. \\
+    UX-03 & Cambiar la configuración de una tarjeta predefinida. & Lo logra en pocos segundos y sin errores irrecuperables. \\
+    UX-04 & Conectar una tarjeta a una API personalizada (perfil técnico). & Logra mostrar un dato en un tiempo razonable. \\
+    UX-05 & Conectar un tablero a un agente de IA por MCP (perfil prioritario). & Logra consultar el tablero desde el agente. \\
+    UX-06 & Recuperarse de una configuración con una URL inválida. & Identifica el error y lo corrige sin perder la tarjeta. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Casos de prueba de interfaz}
+  \label{tab:cp_ux}
+\end{table}
+
+\subsection{Casos de prueba de seguridad}
+Estas pruebas validan el almacenamiento seguro de credenciales exigido por el RNF-02, así como los controles de acceso propios de un sistema multiusuario, el manejo de sesiones y tokens, y el acceso a recursos internos.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+    \toprule
+    ID & Qué se prueba & Resultado esperado \\
+    \midrule
+    SEC-01 & Almacenamiento de las credenciales de una API personalizada. & Las credenciales no se guardan en texto plano en la base de datos. \\
+    SEC-02 & Exposición de credenciales al cliente. & La configuración devuelta al frontend omite los valores sensibles. \\
+    SEC-03 & Acceso de un usuario a un tablero ajeno. & El acceso es rechazado; solo el dueño y los colaboradores pueden verlo. \\
+    SEC-04 & Ejecución de una expresión de proyección costosa. & El timeout aborta la query sin afectar al resto del proceso. \\
+    SEC-05 & Modificación de un tablero por parte de un lector. & Puede ver el tablero y sus tarjetas, pero no crearlas, editarlas ni usar credenciales. \\
+    SEC-06 & Uso de una credencial compartida después de retirar el permiso. & Las tarjetas que la utilizan dejan de ejecutarse. \\
+    SEC-07 & Reutilización de un token de refresco ya rotado. & Se revocan todas las sesiones derivadas de ese inicio de sesión. \\
+    SEC-08 & Conexión en vivo de un miembro removido del tablero. & La conexión se cierra en la siguiente renovación. \\
+    SEC-09 & Uso de un token personal fuera de las rutas permitidas. & El acceso es rechazado con un 403. \\
+    SEC-10 & Tarjeta que apunta a una dirección interna de la infraestructura. & La petición se bloquea antes de establecer la conexión. \\
+    SEC-11 & Fuente externa que redirige a otro servidor. & La redirección es rechazada; en el mismo servidor se siguen como máximo dos. \\
+    SEC-12 & Consentimiento OAuth2 completado por un usuario distinto al que lo inició. & El intercambio es rechazado. \\
+    SEC-13 & Intentos repetidos de inicio de sesión, incluso falsificando la dirección de origen. & Se rechazan con un 429 al superar el límite. \\
+    SEC-14 & Solicitud de renovación de sesión desde otro sitio. & La solicitud es rechazada. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Casos de prueba de seguridad}
+  \label{tab:cp_seguridad}
+\end{table}
+
+\section{Resultados de testing}
+\label{sec:resultados_testing}
+Se desarrollaron los tests unitarios, de integración y de punta a punta, con el objeto de corroborar la correcta implementación del sistema en base a las pruebas definidas. Se configuró un sistema de CI/CD para asegurar la consistencia del código fuente a medida que avanza el equipo. En la Tabla~\ref{tab:resultados_testing} se resumen los resultados de la última ejecución.
+
+En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo los adaptadores de MongoDB y Redis, que se validan con 75 pruebas de integración ejecutadas contra instancias reales de ambas bases y un servidor OAuth2 simulado. Al sumar las pruebas de integración, la cobertura de todos los paquetes del backend, adaptadores incluidos, es del 86,1~\%. En el frontend, la cobertura corresponde a los módulos de lógica, sin los componentes visuales ni el código generado para las traducciones; los componentes se ejercitan con las pruebas de punta a punta. Todas las suites se ejecutan automáticamente en GitHub Actions ante cada cambio.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l X r l}
+    \toprule
+    Servicio & Tipo de pruebas & Tests & Cobertura \\
+    \midrule
+    Backend (Go) & Unitarias y de controladores & 667 & 85,4 \% de sentencias \\
+    Backend (Go) & Integración con MongoDB, Redis y OAuth2 simulado & 75 & 86,1 \% con las unitarias \\
+    Tiempo real (Node.js) & Unitarias & 19 & 93,7 \% de líneas \\
+    Frontend (SvelteKit) & Unitarias de módulos y lógica & 254 & 83,2 \% de sentencias \\
+    Servidor MCP (xmcp) & Unitarias de las herramientas & 61 & 99,0 \% de líneas \\
+    Sistema completo & Punta a punta con Playwright & 45 & 52,8 \% del backend \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Resultados de las pruebas automatizadas por servicio}
+  \label{tab:resultados_testing}
+\end{table}
+
+Los resultados de las pruebas con usuarios se presentan en la Sección~\ref{sec:evaluacion_usuarios}.
+
+\subsection{Resultado de los casos de prueba}
+La Tabla~\ref{tab:resultados_casos} indica qué prueba automatizada verifica cada caso definido en la sección anterior y su resultado en la última ejecución. Los nombres que comienzan con \texttt{Test} corresponden a pruebas del backend, y los terminados en \texttt{.spec.ts}, a pruebas de punta a punta. Se marcan con corrección los casos que inicialmente mostraron un defecto, detallado en la Sección~\ref{sec:defectos}.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.09\textwidth} >{\raggedright\arraybackslash}p{0.66\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth}}
+  \toprule
+  \textbf{Caso} & \textbf{Prueba automatizada} & \textbf{Resultado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Caso} & \textbf{Prueba automatizada} & \textbf{Resultado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Resultado individual de los casos de funcionalidad y de seguridad}
+  \label{tab:resultados_casos}
+  \endlastfoot
+  CP-01 & \path{boards.spec.ts} & Superado \\
+  CP-02 & \path{boards.spec.ts} & Superado \\
+  CP-03 & \path{connect.spec.ts} & Superado \\
+  CP-04 & \path{TestEndToEnd_AStrandNeedsBothCards} & Superado, con corrección \\
+  CP-05 & \path{TestEndToEnd_StrandsToACardBeingDeletedDoNotDangle} & Superado \\
+  CP-06 & \path{TestQuery_ArrayFilterSelectsElement}\newline \path{TestExecute_EndToEnd} & Superado \\
+  CP-07 & \path{TestCreatePostIt_MissingRequiredParam} & Superado \\
+  CP-08 & \path{preview.spec.ts} & Superado \\
+  CP-09 & \path{cards.spec.ts} & Superado \\
+  CP-10 & \path{TestExecutePostIt_CacheHit}\newline \path{TestExecutePostIt_CacheMissRunsExecuter} & Superado \\
+  SEC-01 & \path{TestPut_StoresOnlyCiphertext} & Superado \\
+  SEC-02 & \path{TestEndToEnd_BoardSecretsAreWriteOnly}\newline \path{credentials.spec.ts} & Superado \\
+  SEC-03 & \path{TestEndToEnd_AStrangerSeesNothingOfABoard} & Superado \\
+  SEC-04 & \path{TestExecute_ACostlyQueryIsCutShort} & Superado \\
+  SEC-05 & \path{TestEndToEnd_BoardRoles}\newline \path{collaboration.spec.ts} & Superado \\
+  SEC-06 & \path{TestEndToEnd_SharedSecretStopsWhenRevoked} & Superado \\
+  SEC-07 & \path{TestRefresh_ReuseAfterGraceRevokesTheFamily} & Superado \\
+  SEC-08 & \path{socket.test.ts}: \textit{drops a socket whose user lost the board at renewal} & Superado \\
+  SEC-09 & \path{TestEndToEnd_AccessTokenReachesOnlyTheAllowlist}\newline \path{profile.spec.ts} & Superado \\
+  SEC-10 & \path{TestEndToEnd_ACardCannotReachInternalAddresses}\newline \path{TestIsSafeIP} & Superado, con corrección \\
+  SEC-11 & \path{TestClient_RedirectsStayOnTheSameHost}\newline \path{TestClient_FollowsAtMostTwoRedirects} & Superado \\
+  SEC-12 & \path{TestCallback_OnlyTheUserWhoStartedItMayFinishIt} & Superado \\
+  SEC-13 & \path{TestEndToEnd_LoginIsRateLimited}\newline \path{TestEndToEnd_AMadeUpForwardedForDoesNotDodgeTheLoginLimit} & Superado, con corrección \\
+  SEC-14 & \path{TestEndToEnd_CookieRoutesRefuseCrossSiteRequests} & Superado \\
+\end{longtable}
+\endgroup
+
+\subsection{Pruebas de punta a punta}
+Las pruebas de punta a punta recorren la aplicación desde un navegador, como lo haría una persona, contra el sistema completo desplegado con Docker. Se implementaron con Playwright e incluyen una fuente de datos y un proveedor de identidad simulados, para que el resultado no dependa de servicios externos. La Tabla~\ref{tab:pruebas_e2e} resume los flujos cubiertos y los requisitos con los que se relacionan.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.54\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth}}
+  \toprule
+  \textbf{Área} & \textbf{Qué se recorre} & \textbf{Requisitos} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Área} & \textbf{Qué se recorre} & \textbf{Requisitos} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Flujos cubiertos por las pruebas de punta a punta}
+  \label{tab:pruebas_e2e}
+  \endlastfoot
+  Cuenta y sesión & Registro con verificación del correo, ingreso con un proveedor OpenID Connect simulado en lugar de Google, cierre de sesión y recuperación de la contraseña. & RF-01, RF-02, RF-03 \\
+  Tableros & Creación, tableros de ejemplo, cambio de nombre y eliminación. & RF-04 \\
+  Tarjetas & Agregado, duplicación, eliminación, búsqueda en el catálogo y selección de fechas. & RF-05, RF-07 \\
+  Hilos & Conexión de dos tarjetas, etiqueta, flecha, grosor, color y eliminación. & RF-06 \\
+  API personalizada & Prueba del pedido antes de guardar, selección del dato en la respuesta, importación de un comando cURL y aviso cuando la fuente falla. & RF-08 \\
+  Actualización & Actualización forzada de una tarjeta sin pasar por el caché. & RF-09 \\
+  Tokens personales & Creación, uso dentro de las rutas permitidas, rechazo fuera de ellas y revocación. & RF-10 \\
+  Estilo de tarjetas & Color, borde, alineación del texto y tamaño. & RF-12 \\
+  Colaboración & Compartir con roles, cambio de rol, retiro de una persona, salida de un tablero y cambios en vivo entre dos usuarios. & RF-13, RF-15 \\
+  Organizaciones & Creación, miembros y roles, visibilidad de sus tableros y eliminación. & RF-16 \\
+  Credenciales & El valor guardado no aparece en la interfaz ni en las respuestas, y una tarjeta usa una credencial OAuth2 autorizada por el usuario. & RF-14, RNF-02 \\
+  Tipos de tarjeta & Creación, edición, eliminación y guardado a partir de una tarjeta existente. & RF-18, RNF-04 \\
+  Interfaz & Cambio de idioma, tema, vista de consulta en un teléfono y listado de planes. & RF-17, RNF-05, RNF-08 \\
+\end{longtable}
+
+Quedan fuera de estas pruebas el pago con Mercado Pago, que requiere cuentas de prueba y una dirección pública, y los cursores en vivo, que dependen de un servidor externo de PeerJS.
+
+\subsection{Pruebas de concurrencia}
+\label{sec:pruebas_concurrencia}
+Estas pruebas lanzan la misma operación varias veces en paralelo, contra instancias reales de MongoDB y Redis, y verifican una condición que debe mantenerse siempre. La Tabla~\ref{tab:pruebas_concurrencia} presenta las situaciones evaluadas.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.40\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth}}
+  \toprule
+  \textbf{Situación} & \textbf{Qué debe cumplirse} & \textbf{Resultado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Situación} & \textbf{Qué debe cumplirse} & \textbf{Resultado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Pruebas de concurrencia}
+  \label{tab:pruebas_concurrencia}
+  \endlastfoot
+  Varias personas mueven tarjetas distintas del mismo tablero. & No se pierde ningún movimiento. & Superado \\
+  Dos personas mueven la misma tarjeta. & Queda en una de las dos posiciones, nunca en una mezcla. & Superado \\
+  Se crean hilos hacia una tarjeta mientras se la elimina. & No quedan hilos sin destino. & Superado \\
+  Se crean tableros y tarjetas en paralelo al borde del límite del plan. & El límite nunca se supera. & Superado, con corrección \\
+  Muchas solicitudes simultáneas a una tarjeta sin caché. & La API externa recibe una sola petición. & Superado, con corrección \\
+  Se renueva la sesión dos veces con la misma cookie. & Una sola renovación es válida, sin cerrar la sesión. & Superado \\
+  Dos administradores de una organización se quitan el rol entre sí. & Queda al menos un administrador. & Superado \\
+  Varias tarjetas renuevan a la vez un token OAuth2 vencido. & El proveedor recibe una sola renovación. & Superado, con corrección \\
+  Se fuerza varias veces la actualización de una tarjeta. & La fuente se consulta una sola vez. & Superado \\
+\end{longtable}
+\endgroup
+
+\subsection{Defectos encontrados y corregidos}
+\label{sec:defectos}
+La Tabla~\ref{tab:defectos} reúne los principales defectos que detectaron las pruebas. Todos se corrigieron, y cada uno quedó cubierto por una prueba o por una medición que se puede repetir.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth}}
+  \toprule
+  \textbf{Tipo de prueba} & \textbf{Defecto encontrado} & \textbf{Corrección} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Tipo de prueba} & \textbf{Defecto encontrado} & \textbf{Corrección} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Defectos encontrados por las pruebas y su corrección}
+  \label{tab:defectos}
+  \endlastfoot
+  Concurrencia & Creaciones simultáneas superaban los límites del plan. & Las creaciones de un mismo ámbito se procesan por turnos. \\
+  Concurrencia & Cada solicitud simultánea a una tarjeta sin caché consultaba la API externa. & Las solicitudes simultáneas comparten una única ejecución. \\
+  Concurrencia & Renovaciones simultáneas de una credencial OAuth2 fallaban. & Esperan el resultado de la renovación en curso. \\
+  Punta a punta & Un cambio en la configuración de una tarjeta no llegaba a los demás miembros. & Al guardar, se notifica a los clientes conectados. \\
+  Seguridad & En Docker, el límite de intentos por dirección podía evadirse falsificando un encabezado. & Solo se acepta la dirección informada por un proxy de confianza. \\
+  Seguridad & El filtro de direcciones internas no contemplaba algunos rangos especiales. & Se agregaron los rangos faltantes. \\
+  Rendimiento & En Docker, el proxy inverso cortaba las conexiones WebSocket al llegar a unas 250. & Se amplió su configuración; luego se alcanzaron 10.000. \\
+  Funcionalidad & Un hilo hacia una tarjeta inexistente se rechazaba con un error interno. & Responde que la tarjeta no existe. \\
+\end{longtable}
+\endgroup
+
+\section{Evaluación con usuarios}
+\label{sec:evaluacion_usuarios}
+Esta sección presenta los resultados de las sesiones descriptas en la Sección~\ref{sec:metodo_usabilidad}, realizadas entre mayo y junio de 2026.
+
+\subsection{Participantes}
+Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin conocimientos técnicos (Tabla~\ref{tab:participantes}). Ninguna formó parte del equipo de desarrollo.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c c}
+    \toprule
+    \textbf{ID} & \textbf{Ocupación o perfil} & \textbf{Edad} & \textbf{Técnico} & \textbf{Usa agentes de IA} \\
+    \midrule
+    P1 & Empresario  & 46-65 & Sí & No \\
+    P2 & Abogado     & 46-65 & No & No \\
+    P3 & Estudiante  & 16-25 & No & No \\
+    P3 & Estudiante  & 16-25 & No & No \\
+    P4 & Estudiante  & 16-25 & Sí & Sí \\
+    P4 & Estudiante  & 16-25 & Sí & Sí \\
+    P5 & Informático & 26-35 & Sí & Sí \\
+    P6 & \completar{perfil} & \dato & \dato & \dato \\
+    P7 & \completar{perfil} & \dato & \dato & \dato \\
+    P8 & \completar{perfil} & \dato & \dato & \dato \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Participantes de las sesiones}
+  \label{tab:participantes}
+\end{table}
+
+\subsection{Resultados por tarea}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c c c}
+    \toprule
+    \textbf{ID} & \textbf{Tarea} & \textbf{\makecell{Completada\\sin ayuda}} & \textbf{\makecell{Tiempo\\(mediana)}} & \textbf{\makecell{Errores\\(total)}} & \textbf{\makecell{Pedidos\\de ayuda}} \\
+    \midrule
+    UX-01 & Crear un tablero y agregar una tarjeta & 14 de 14 & 1:15 & 1 & 2 \\
+    UX-02 & Conectar dos tarjetas con un hilo & 13 de 14 & 0:45 & 1 & 4 \\
+    UX-03 & Cambiar la configuración de una tarjeta & 14 de 14 & 0:30 & 0 & 0 \\
+    UX-04 & Conectar una API personalizada & 7 de 7 & 3:30 & 3 & 6 \\
+    UX-05 & Conectar un tablero a un agente de IA por MCP & 3 de 3 & 6:00 & 4 & 2 \\
+    UX-06 & Recuperarse de una URL inválida del producto & 14 de 14 & 0:15 & 0 & 0 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Resultados de las tareas de usabilidad}
+  \label{tab:resultados_ux}
+\end{table}
+
+\completar{interpretación de la Tabla~\ref{tab:resultados_ux}: qué tarea resultó más fácil, cuál más difícil y por qué; comparar usuarios técnicos y no técnicos}
+
+\subsection{Cuestionario SUS}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l c c c c c c c c c}
+    \toprule
+    \textbf{Participante} & P1 & P2 & P3 & P4 & P5 & P6 & P7 & P8 & \textbf{Promedio} \\
+    \midrule
+    \textbf{Puntaje} & \dato & \dato & \dato & \dato & \dato & \dato & \dato & \dato & \dato \\
+    \bottomrule
+  \end{tabular}
+  \caption{Puntaje del cuestionario SUS por participante}
+  \label{tab:sus}
+\end{table}
+
+\completar{comparar el promedio con los 68 puntos que fija el RNF-03 e indicar si se cumple}
+
+\subsection{Problemas encontrados y cambios realizados}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Problema observado} & \textbf{Afectados} & \textbf{Gravedad} & \textbf{Cambio realizado} \\
+    \midrule
+    \completar{dónde se trabaron} & \dato{} de \dato & \completar{alta, media o baja} & \completar{cambio y PR, o motivo por el que no se modificó} \\
+    \completar{problema} & \dato{} de \dato & \completar{gravedad} & \completar{cambio} \\
+    \completar{problema} & \dato{} de \dato & \completar{gravedad} & \completar{cambio} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Problemas de usabilidad y su tratamiento}
+  \label{tab:problemas_ux}
+\end{table}
+
+\subsection{Comparación con el procedimiento habitual}
+\label{sec:antes_despues}
+Para estimar el beneficio del producto se comparó una misma tarea con y sin él: reunir \completar{información elegida, por ejemplo: cotización del dólar, riesgo país, clima, estado de un repositorio y próximos eventos}. Cada participante la realizó primero con las herramientas que utiliza habitualmente y luego con un tablero ya armado. Se midió también el tiempo necesario para armar ese tablero por primera vez.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c}
+    \toprule
+    \textbf{Medida (mediana)} & \textbf{Procedimiento habitual} & \textbf{Con un tablero} \\
+    \midrule
+    Tiempo para reunir la información & \dato & \dato \\
+    Sitios o aplicaciones abiertos & \dato & \dato \\
+    Datos equivocados o desactualizados & \dato & \dato \\
+    Tiempo para armar el tablero, una única vez & No aplica & \dato \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Comparación de una tarea con el procedimiento habitual y con un tablero}
+  \label{tab:antes_despues}
+\end{table}
+
+\completar{interpretación: cuánto tiempo se ahorra por vez y después de cuántos usos se recupera el tiempo de armado}
+
+\subsection{Limitaciones de la evaluación con usuarios}
+% Esto estaría bueno que sean 3 bullets, pero no sé cómo hacerlo :]
+La cantidad de participantes permite detectar los problemas más frecuentes, pero no generalizar los porcentajes a toda la población. Los participantes tienen vínculos con el equipo de desarrollo, por lo puede surgir bias en las opiniones, pero se les solicitó que sean honestos. No se evaluaron las tareas técnicas a los usuarios no técnicos, como tampoco las tareas con agentes de IA a los usuarios que no utilizan.
+
+\section{Rendimiento y capacidad}
+\subsection{Mediciones realizadas}
+Para verificar el RNF-01 se midió el tiempo entre el movimiento de una tarjeta y la llegada del aviso a los demás miembros conectados al tablero. Se midió también el tiempo de respuesta de una tarjeta y la cantidad de conexiones que sostiene el servicio de tiempo real. Las mediciones se hicieron el 22 de noviembre de 2026, con scripts incluidos en el repositorio. Las locales se ejecutaron en una computadora portátil con Docker, y las de producción, desde Buenos Aires contra el sitio publicado. La Tabla~\ref{tab:rendimiento} presenta los resultados, donde p95 es el valor que no supera el 95~\% de las observaciones.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.30\textwidth}}
+    \toprule
+    \textbf{Medición} & \textbf{Condiciones} & \textbf{Resultado} \\
+    \midrule
+    Aviso de un cambio, local & 1 a 100 clientes, 200 movimientos por nivel & p95 de 7,2 a 9,2 ms, sin avisos perdidos \\
+    Aviso de un cambio, producción & 5 a 25 clientes, 100 movimientos por nivel & p95 de 90 a 114 ms, sin avisos perdidos \\
+    Edición simultánea & Dos movimientos a la vez de la misma tarjeta, 20 rondas por nivel & Todos los clientes terminan con la misma posición \\
+    Tarjeta sin caché, local & Fuente simulada que demora 100 ms & p95 de 104 ms \\
+    Tarjeta con caché, local & Pedidos repetidos dentro del intervalo & p95 de 12 ms, sin pedidos a la fuente \\
+    Conexiones WebSocket, local & Un solo proceso de tiempo real & 10.000 simultáneas sin rechazos \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Resultados de las mediciones de rendimiento}
+  \label{tab:rendimiento}
+\end{table}
+
+El aviso de un cambio llega muy por debajo de los 2 segundos que fija el RNF-01. En producción, la primera solicitud después de un período sin uso es más lenta, porque la plataforma debe iniciar la función: en esa situación se observó un p95 cercano a 500 ms. Al acercarse a las 10.000 conexiones, establecer una nueva conexión demoró hasta 5,9 segundos (p95), porque cada una consulta al backend los permisos del usuario.
+
+Estas mediciones tienen límites: cada una se realizó una sola vez y desde una única máquina, por lo que deben leerse como órdenes de magnitud.
+
+\subsection{Capacidad estimada}
+\label{sec:capacidad}
+La capacidad máxima en producción no se midió. Vercel solo permite pruebas de carga en el plan Enterprise y con coordinación previa, y advierte que realizarlas sin aviso probablemente incumpla su política de uso \cite{vercel_load_testing}. Por este motivo, la capacidad se estima a partir de los límites publicados por los proveedores y de los supuestos de consumo del Capítulo~\ref{chap:monetizacion}.
+
+Según esos supuestos, un usuario concurrente con un tablero de 10 tarjetas genera unas 0,038 solicitudes por segundo y unas 0,084 operaciones por segundo en MongoDB. El cómputo en Vercel escala según la demanda \cite{vercel_limits}, de modo que el primer límite es la base de datos. Con el nivel Flex de MongoDB Atlas, que admite 500 operaciones por segundo \cite{atlas_flex_limits}, el sistema soportaría en teoría unos 5.900 usuarios concurrentes ($500 / 0{,}084$), o cerca de 3.000 si se reserva la mitad de la capacidad para picos. Redis no actúa como límite antes: el plan de 250~MB admite 1.000 operaciones por segundo \cite{redis_essentials}, equivalentes a unos 26.000 usuarios concurrentes.
+
+Esta cifra es una estimación y no una capacidad comprobada. No contempla las escrituras ni el aumento de la latencia bajo carga, y debe validarse con una prueba de carga antes de operar a esa escala.
+
+\section{Evaluación de la memoria de agentes}
+\label{sec:evaluacion_memoria}
+Las pruebas anteriores verifican que las herramientas del servidor MCP funcionan, pero no que la memoria resulte útil. Para evaluarlo se midió cuánto recuerda un agente de conversaciones anteriores con y sin ella.
+
+\subsection{Método}
+Se redactaron cuatro conversaciones sobre un proyecto ficticio, con decisiones, motivos, responsables y fechas. La última modifica datos de las anteriores. Cada una se entregó a un agente en una sesión independiente, con la única indicación de guardar en el tablero lo que pudiera servir más adelante. Qué guardar y cómo relacionarlo quedó a su criterio.
+
+Luego se le hicieron 24 preguntas, cada una en una sesión nueva y sin acceso a las conversaciones, en tres condiciones: sin memoria, con el tablero, y con el texto de las cuatro conversaciones incluido en la consulta, como referencia de lo que respondería si no olvidara nada. Cada pregunta se repitió tres veces, con un total de 216 respuestas. Las preguntas se agrupan en cinco tipos, inspirados en los de LongMemEval \cite{wu2024}: hechos, motivos, datos que cambiaron, datos que se actualizan en una fuente externa e información que nunca se mencionó, en cuyo caso lo correcto es responder que no se sabe. Se utilizó el modelo Claude Haiku 5.5, y las respuestas se evaluaron con criterios definidos en el repositorio, cuyos desaciertos se revisaron a mano. Una corrida preliminar sirvió para ajustar esos criterios y se descartó.
+
+\subsection{Resultados}
+El agente creó 15 memorias y 23 relaciones. Para un dato que el usuario pidió consultar más adelante creó por su cuenta una memoria viva, conectada a la fuente. La Tabla~\ref{tab:evaluacion_memoria} presenta las respuestas correctas.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l r r r}
+    \toprule
+    Tipo de pregunta & Sin memoria & Con el tablero & Con todo el historial \\
+    \midrule
+    Hechos & 0 de 18 & 15 de 18 & 17 de 18 \\
+    Motivos & 0 de 18 & 17 de 18 & 18 de 18 \\
+    Datos que cambiaron & 0 de 12 & 9 de 12 & 12 de 12 \\
+    Datos de una fuente externa & 0 de 12 & 12 de 12 & 0 de 12 \\
+    Información nunca mencionada & 12 de 12 & 12 de 12 & 12 de 12 \\
+    \midrule
+    \textbf{Total} & \textbf{12 de 72 (17~\%)} & \textbf{65 de 72 (90~\%)} & \textbf{59 de 72 (82~\%)} \\
+    \midrule
+    Tiempo de respuesta (mediana) & 1,8 s & 4,4 s & 1,3 s \\
+    Tokens de entrada (mediana) & 700 & 48.400 & 1.500 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Respuestas correctas de un agente según la memoria disponible}
+  \label{tab:evaluacion_memoria}
+\end{table}
+
+Sin memoria, el agente solo acierta cuando lo correcto es admitir que no sabe. Con el tablero recupera la mayor parte de lo conversado, y responde además con el valor vigente de un dato externo, algo que el historial no permite: ese dato había cambiado después de la última conversación.
+
+Si se excluye ese tipo de pregunta, incluir todo el historial es más preciso (59 de 60 frente a 53 de 60), más rápido y requiere menos tokens. Es un resultado esperable con cuatro conversaciones breves, que entran completas en una consulta. El uso de una memoria externa se justifica cuando el historial no está disponible, por tratarse de otra sesión u otro asistente, o cuando es demasiado extenso. Esta última situación no se evaluó.
+
+\subsection{Corrección de una memoria por parte del usuario}
+De los siete errores con el tablero, tres corresponden a una misma memoria. El usuario había dicho que una entrega se corrió <<del 14 de marzo al 11 de abril>>, y el agente lo interpretó como un período. A partir de entonces respondió mal esa pregunta las tres veces.
+
+El error quedó a la vista en el título de una tarjeta. Al corregir su texto, como lo haría una persona desde el tablero, el agente respondió bien las tres veces siguientes, sin otra intervención. El caso ilustra el beneficio que busca el proyecto: un error de la memoria puede detectarse y corregirse donde el usuario ya trabaja.
+
+De los errores restantes, tres se debieron a que el agente confundió el tablero con el proyecto del mismo nombre, y en el último no relacionó dos memorias que había guardado.
+
+\subsection{Limitaciones de la evaluación}
+La evaluación es pequeña: un único proyecto ficticio, un solo modelo y preguntas redactadas por el propio equipo. Los resultados muestran que la memoria cumple su función, pero no permiten compararla con otras soluciones ni anticipar su comportamiento con cientos de memorias. El costo también es relevante, ya que cada respuesta requiere varias consultas al tablero.
+
+\section{Disponibilidad y comportamiento ante fallas}
+\label{sec:disponibilidad}
+Desde el 21 de noviembre de 2026, un servicio de monitoreo externo (UptimeRobot) consulta cada cinco minutos el estado de la aplicación en producción. La consulta se realiza a un endpoint que verifica la conexión con MongoDB y con Redis, y que responde con error cuando MongoDB no está disponible, ya que sin ella la aplicación no puede usarse. La Figura~\ref{fig:uptime} muestra el resultado al 9 de diciembre: 18 días de funcionamiento continuo, con una disponibilidad del 100~\% y sin incidentes. El porcentaje de los últimos 30 días que informa la herramienta corresponde a ese período, ya que el monitoreo no existía antes. El plazo es insuficiente para asegurar un nivel de disponibilidad anual, que además depende de los proveedores utilizados.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figuras/uptime-corcheria.png}
+  \caption{Disponibilidad de la aplicación en producción al 9 de diciembre de 2026, según UptimeRobot}
+  \label{fig:uptime}
+\end{figure}
+
+Para evaluar la segunda parte del RNF-07 se detuvo cada componente en un entorno local, con un tablero abierto en el navegador, y se registró qué podía seguir haciendo el usuario. La Tabla~\ref{tab:pruebas_falla} presenta lo observado.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.50\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth}}
+  \toprule
+  \textbf{Falla provocada} & \textbf{Comportamiento observado} & \textbf{Recuperación} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Falla provocada} & \textbf{Comportamiento observado} & \textbf{Recuperación} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Comportamiento del sistema ante fallas}
+  \label{tab:pruebas_falla}
+  \endlastfoot
+  Servicio de tiempo real detenido & El tablero se abre y los cambios se guardan, sin actualizaciones en vivo. & Los cambios en vivo vuelven en 4,6 s, sin recargar la página. \\
+  Fuente externa de una tarjeta caída & La tarjeta afectada indica qué revisar o conserva su último dato. Las demás siguen funcionando. & En la siguiente actualización. \\
+  Redis detenido & El tablero se abre, las tarjetas se mueven y los cambios en vivo siguen llegando. Las tarjetas demoran unos 5 s más en responder. No es posible iniciar sesión ni crear tarjetas. & Automática, en 2,6 s. \\
+  MongoDB detenido & La aplicación no está disponible, y el monitoreo lo informa con un error 503. & Automática, en 2,7 s; los cambios en vivo vuelven sin recargar. \\
+  Backend reiniciado & Interrupción de menos de un segundo. El usuario conserva su sesión. & Automática, en 0,3 s. \\
+\end{longtable}
+\endgroup
+
+Ninguna de las fallas requirió intervención manual para recuperarse. La caída del tiempo real o de una fuente externa no impide usar el tablero, como exige el RNF-07. La caída de Redis, en cambio, deja sin acceso a quien todavía no inició sesión, por lo que se incluye entre las limitaciones del proyecto.
+
+\section{Matriz de trazabilidad}
+\label{sec:trazabilidad}
+Las Tablas~\ref{tab:trazabilidad_rf} y \ref{tab:trazabilidad_rnf} vinculan cada requisito con los módulos que lo implementan, las pruebas que lo verifican y su estado. Los requisitos marcados como redefinidos cumplen con su definición actual, y los cambios respecto de la inicial se explican en la Sección~\ref{sec:cambios_alcance}. Los casos CP y SEC se detallan en la Tabla~\ref{tab:resultados_casos}.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.08\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.39\textwidth} >{\raggedright\arraybackslash}p{0.15\textwidth}}
+  \toprule
+  \textbf{ID} & \textbf{Módulos} & \textbf{Casos y pruebas} & \textbf{Estado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Módulos} & \textbf{Casos y pruebas} & \textbf{Estado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Trazabilidad de los requisitos funcionales}
+  \label{tab:trazabilidad_rf}
+  \endlastfoot
+  RF-01 & \path{services/auth}, \path{ports/mail} & \path{auth.spec.ts}\newline \path{password-reset.spec.ts} & Implementado \\
+  RF-02 & \path{ports/oidc}, \path{services/auth} & \path{google.spec.ts}\newline \path{TestEndToEnd_GoogleSignIn} & Redefinido \\
+  RF-03 & \path{services/auth} & \path{auth.spec.ts}\newline \path{TestLogout_RevokesTheFamily} & Implementado \\
+  RF-04 & \path{services/boards} & CP-01\newline \path{card-detail.spec.ts}\newline \path{starters.spec.ts} & Implementado \\
+  RF-05 & \path{services/postits} & CP-02\newline \path{duplicate.spec.ts}\newline \path{card-detail.spec.ts} & Implementado \\
+  RF-06 & \path{services/boards} & CP-03, CP-04, CP-05\newline \path{styles.spec.ts} & Implementado \\
+  RF-07 & \path{services/wellknowns}, \path{ports/executer} & CP-06, CP-07\newline \path{catalog-search.spec.ts}\newline \path{dates.spec.ts} & Implementado \\
+  RF-08 & \path{services/postits}, \path{ports/executer} & CP-08, CP-09\newline \path{preview.spec.ts}\newline \path{curl.spec.ts} & Implementado \\
+  RF-09 & \path{services/postits}, \path{ports/redis} & CP-10\newline \path{postit-results.spec.ts}\newline \path{card-detail.spec.ts} & Implementado \\
+  RF-10 & \path{mcp}, \path{services/tokens} & SEC-09\newline \path{mcp/test/e2e.test.ts} & Redefinido \\
+  RF-11 & \path{mcp} & \path{mcp/test/e2e.test.ts}\newline Tabla~\ref{tab:evaluacion_memoria} & Redefinido \\
+  RF-12 & \path{services/postits} & \path{styles.spec.ts}\newline \path{TestStylePostIt_StylesTheCardOnItsBoard} & Implementado \\
+  RF-13 & \path{services/boards}, \path{services/access} & SEC-03, SEC-05\newline \path{sharing.spec.ts} & Redefinido \\
+  RF-14 & \path{services/secrets} & SEC-01, SEC-02, SEC-06, SEC-12\newline \path{oauth2.spec.ts} & Implementado \\
+  RF-15 & \path{realtime} & SEC-08\newline \path{collaboration.spec.ts} & Implementado \\
+  RF-16 & \path{services/orgs}, \path{services/access} & \path{organizations.spec.ts}\newline \path{TestEndToEnd_OrgBoardsAndGroups} & Implementado \\
+  RF-17 & \path{services/billing}, \path{services/entitlements} & \path{TestEndToEnd_PlansLimitsAndMercadoPagoWebhook} & Implementado; cobro probado con un proveedor simulado \\
+  RF-18 & \path{services/postittemplates} & \path{templates.spec.ts}\newline \path{save-as-type.spec.ts} & Implementado \\
+  RF-19 & \path{services/wellknowns} & \path{TestMongo_WellKnownsSeedAndTombstones} & Implementado mediante la API \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.09\textwidth} >{\raggedright\arraybackslash}p{0.63\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth}}
+  \toprule
+  \textbf{ID} & \textbf{Evidencia y resultado} & \textbf{Estado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Evidencia y resultado} & \textbf{Estado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Trazabilidad de los requisitos no funcionales}
+  \label{tab:trazabilidad_rnf}
+  \endlastfoot
+  RNF-01 & En producción, el 95~\% de los cambios llegó en 114~ms o menos con 25 clientes (Tabla~\ref{tab:rendimiento}). & Cumplido \\
+  RNF-02 & Casos SEC-01 y SEC-02: la base solo guarda el valor cifrado, y este no aparece en la interfaz ni en las respuestas. & Cumplido \\
+  RNF-03 & \completar{porcentaje de éxito en UX-01 a UX-03 de los usuarios no técnicos y promedio de SUS} (Tablas~\ref{tab:resultados_ux} y \ref{tab:sus}). & \completar{Cumplido o no} \\
+  RNF-04 & Una integración se define con datos y se incorpora mediante la API o desde la interfaz. En producción se agregaron 11 tipos de tarjeta sin desplegar código. & Cumplido \\
+  RNF-05 & Las 45 pruebas de punta a punta se ejecutan en Chromium. En WebKit se superaron las 42 que no requieren el proveedor de identidad simulado, y en Firefox 41 de ellas; la restante emula un teléfono, algo que la herramienta no permite en ese navegador. & Cumplido \\
+  RNF-06 & Un cliente que se comunica mediante el protocolo estándar ejecuta las herramientas contra el sistema completo (\path{mcp/test/e2e.test.ts}). El servidor se utilizó además desde Claude Code sin adaptaciones. & Cumplido \\
+  RNF-07 & Disponibilidad del 100~\% en 18 días (Figura~\ref{fig:uptime}) y continuidad ante las fallas de la Tabla~\ref{tab:pruebas_falla}. & Cumplido en el período medido \\
+  RNF-08 & Los 553 textos de la interfaz existen en ambos idiomas, lo que se controla con una prueba (\path{messages.spec.ts}). El backend no inicia si falta una plantilla de correo en algún idioma. & Cumplido \\
+\end{longtable}
+\endgroup
+
+\section{Aplicación en producción y vistas de la interfaz}
+El desarrollo se encuentra actualmente en producción, disponible desde la url del sitio web. Se compró un dominio para la entrega final, con el objeto de hacer más fácil de recordar el nombre del producto y la url.
+
+\begin{itemize}
+  \item \textbf{Link a la web:} \url{https://corcheria.company/}
+  \item \textbf{Link al repo de bitbucket:} \url{https://bitbucket.org/itba/pf-2026a-tablero-informacion-universal/src/main/}
+  \item \textbf{Link al repo de Github:} \url{https://github.com/Tobias-Noceda/tablero-informacion-universal}
+\end{itemize}
+
+\subsection{Flujos completos}
+\label{sec:flujos}
+La Tabla~\ref{tab:flujos} resume los cinco flujos principales de la aplicación, con lo observado al ejecutarlos. Los cuatro primeros pueden reproducirse con las pruebas \path{boards.spec.ts}, \path{preview.spec.ts}, \path{card-detail.spec.ts} y \path{collaboration.spec.ts}, y el quinto, con los scripts de la carpeta \path{perf/memory} del repositorio.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth}}
+  \toprule
+  \textbf{Flujo y objetivo} & \textbf{Recorrido} & \textbf{Resultado observado} & \textbf{Limitaciones conocidas} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Flujo y objetivo} & \textbf{Recorrido} & \textbf{Resultado observado} & \textbf{Limitaciones conocidas} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Flujos completos de la aplicación}
+  \label{tab:flujos}
+  \endlastfoot
+  \textbf{Crear un tablero.} Empezar a organizar información. & Desde la pantalla de inicio se elige un nombre y, si se desea, un tablero de ejemplo. Luego se arrastran tarjetas y se conectan con hilos. & El tablero conserva las tarjetas, sus posiciones y los hilos al recargar la página. & Desde un teléfono solo puede consultarse. \\
+  \textbf{Integrar una fuente externa.} Mostrar un dato de una API. & Se agrega una tarjeta de API propia con su dirección, se prueba el pedido y se elige el dato sobre la respuesta obtenida. Si la API lo requiere, se selecciona una credencial. & La tarjeta muestra el dato elegido. Si el pedido falla, se indica qué revisar antes de guardar. & Solo admite peticiones \texttt{GET} y \texttt{POST}, con respuesta en JSON o HTML. \\
+  \textbf{Actualizar los datos.} Ver siempre información vigente. & La tarjeta vuelve a consultar su fuente según el intervalo configurado. & Dentro del intervalo se usa el resultado guardado, sin consultar la fuente. Si la actualización falla, se conserva el último dato con su hora y el motivo. & El intervalo mínimo depende del plan, entre 1 y 10 minutos. \\
+  \textbf{Colaborar.} Trabajar varias personas sobre un tablero. & El dueño comparte el tablero. Con dos personas conectadas, una mueve y agrega tarjetas. & La otra persona ve los cambios sin recargar: 18~ms en el entorno local, y hasta 114~ms (p95) en producción. & Si dos personas editan a la vez la misma configuración, prevalece la última. \\
+  \textbf{Conectar un agente.} Que un asistente use los tableros como memoria. & El usuario crea un token en su perfil y configura su asistente. En conversaciones posteriores, el agente guarda y consulta memorias. & El agente creó y relacionó las memorias por su cuenta (Figura~\ref{fig:tablero_memorias}), y las utilizó para responder (Sección~\ref{sec:evaluacion_memoria}). & Requiere un plan pago. El agente ubica las tarjetas sin evitar que se superpongan, por lo que conviene ordenarlas a mano. \\
+\end{longtable}
+\endgroup
+
+La Figura~\ref{fig:tablero_memorias} muestra el tablero que construyó un agente durante la evaluación de la Sección~\ref{sec:evaluacion_memoria}. El contenido, los hilos y sus nombres son los que definió el agente; solo se reacomodaron las tarjetas para evitar superposiciones. La tarjeta de incidencias es una memoria viva, cuyo valor se obtiene de una fuente externa. La de la primera entrega contiene el error que se analiza en esa sección.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figuras/tablero-memorias-agente.png}
+  \caption{Tablero con las memorias creadas por un agente de inteligencia artificial}
+  \label{fig:tablero_memorias}
+\end{figure}
+
+\subsection{Vistas de la interfaz}
+Las siguientes capturas muestran las pantallas principales, ordenadas según los requisitos que cubren. Se tomaron con cuentas y datos de demostración.
+
+El acceso a la aplicación comienza con el inicio de sesión, que admite correo y contraseña o una cuenta de Google, y con el registro de nuevos usuarios, quienes deben verificar su correo antes de ingresar (RF-01 y RF-02). Las Figuras~\ref{fig:ui_login} y \ref{fig:ui_registro} muestran ambas pantallas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-login.png}
+  \caption{Inicio de sesión}
+  \label{fig:ui_login}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-register.png}
+  \caption{Creación de cuenta}
+  \label{fig:ui_registro}
+\end{figure}
+
+Una vez dentro, la pantalla de inicio reúne los tableros a los que el usuario tiene acceso (Figura~\ref{fig:ui_inicio_tableros}). Cada tablero nuevo pertenece al espacio personal o a la organización seleccionada, y puede crearse vacío o a partir de un ejemplo (RF-04, Figura~\ref{fig:ui_crear_tablero}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-inicio.png}
+  \caption{Pantalla de inicio con varios tableros}
+  \label{fig:ui_inicio_tableros}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-crear-tablero.png}
+  \caption{Creación de un tablero a partir de un ejemplo}
+  \label{fig:ui_crear_tablero}
+\end{figure}
+
+En el tablero, las tarjetas se conectan mediante hilos y se distinguen por su estilo (RF-05, RF-06 y RF-12, Figura~\ref{fig:ui_multiples_tarjetas}). Se agregan desde un panel que reúne las integraciones del catálogo y las plantillas disponibles, con un buscador (Figura~\ref{fig:ui_carrusel}). Al elegir una integración, el usuario completa solo sus datos, como el repositorio en el caso de la tarjeta de GitHub (RF-07, Figura~\ref{fig:ui_crear_github}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-tablero.png}
+  \caption{Tablero con tarjetas de distintas fuentes conectadas por hilos}
+  \label{fig:ui_multiples_tarjetas}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-carrusel.png}
+  \caption{Panel de tipos de tarjeta}
+  \label{fig:ui_carrusel}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-tarjeta-github.png}
+  \caption{Creación de una tarjeta de GitHub}
+  \label{fig:ui_crear_github}
+\end{figure}
+
+Para conectar una API propia (RF-08), el usuario puede probar el pedido antes de guardarlo y elegir con un clic el dato que quiere mostrar, sin escribir la expresión que lo extrae. La Figura~\ref{fig:ui_probar} muestra la respuesta de una cotización, de la que se eligió el valor de venta.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figuras/ui-probar-pedido.png}
+  \caption{Prueba de un pedido y selección del dato a mostrar}
+  \label{fig:ui_probar}
+\end{figure}
+
+Las integraciones que requieren autenticación toman sus credenciales del gestor del tablero, que permite cargar claves de API o conectar un servicio mediante OAuth2 (RF-14, Figura~\ref{fig:ui_gestor_secretos}). Los valores guardados no vuelven a mostrarse. Al crear una tarjeta de este tipo, el formulario ofrece las credenciales que el usuario puede utilizar (Figura~\ref{fig:ui_nodo_credencial}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-credenciales.png}
+  \caption{Gestor de credenciales del tablero}
+  \label{fig:ui_gestor_secretos}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-tarjeta-credencial.png}
+  \caption{Tarjeta que requiere una credencial}
+  \label{fig:ui_nodo_credencial}
+\end{figure}
+
+El dueño de un tablero puede compartirlo por email, asignando a cada persona el rol de editor o de lector (RF-13, Figura~\ref{fig:ui_compartir}). Para el trabajo en equipo, una organización reúne a sus miembros y les da acceso a todos sus tableros (RF-16, Figura~\ref{fig:ui_organizacion}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-compartir.png}
+  \caption{Personas con acceso a un tablero}
+  \label{fig:ui_compartir}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-organizacion.png}
+  \caption{Miembros de una organización}
+  \label{fig:ui_organizacion}
+\end{figure}
+
+Desde el perfil, el usuario modifica sus datos, consulta su plan y gestiona los tokens personales con los que se conectan herramientas externas, como el servidor MCP (RF-10, Figura~\ref{fig:ui_perfil}). La pantalla de planes detalla los límites y el precio de cada uno (RF-17, Figura~\ref{fig:ui_planes}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-perfil.png}
+  \caption{Perfil del usuario}
+  \label{fig:ui_perfil}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-planes.png}
+  \caption{Planes disponibles}
+  \label{fig:ui_planes}
+\end{figure}

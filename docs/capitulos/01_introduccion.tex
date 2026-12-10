@@ -1,0 +1,60 @@
+% !TEX root = ../main.tex
+\chapter{Introducción}
+
+\section{Contexto}
+En la actualidad, la información relevante para la toma de decisiones se encuentra distribuida en múltiples plataformas y servicios: precios de mercado, estados de sistemas, tickets de soporte, repositorios de código, datos de viajes, entre otros. Esta dispersión obliga a los usuarios a alternar constantemente entre herramientas, perdiendo tiempo y contexto en el proceso. Si bien existen soluciones de organización como Notion, Trello o dashboards personalizados, cada una resuelve una parte del problema, como se analiza en el Capítulo~\ref{chap:estado_arte}.
+
+El problema afecta a perfiles de usuario muy distintos. Una persona que sigue sus finanzas consulta a diario cotizaciones, tasas y saldos en sitios diferentes; quien planifica un viaje compara precios de vuelos, alojamientos y el pronóstico del clima del destino; un equipo de desarrollo controla el estado de sus repositorios, issues y despliegues; y, cada vez con mayor frecuencia, los usuarios de asistentes de inteligencia artificial necesitan que esos asistentes recuerden información y la mantengan organizada entre conversaciones.
+
+Se trata de información dinámica, que cambia en cuestión de minutos u horas; heterogénea, ya que proviene de fuentes con formatos distintos; dispersa en servicios que exponen cada uno su propia API. Además, en muchos casos, es privada, por lo que acceder a ella requiere credenciales o la autorización del usuario. Hoy, la forma habitual de seguirla consiste en abrir varias pestañas o aplicaciones, refrescarlas manualmente y copiar los datos relevantes a una nota o planilla. Este proceso consume tiempo, produce datos que quedan desactualizados en cuanto se copian y no permite ver las relaciones entre ellos, como el efecto de la cotización del dólar sobre el presupuesto de un viaje.
+
+Para resolver este problema, hace falta un espacio que reúna en un mismo lugar información de fuentes diversas, la mantenga actualizada sin intervención del usuario y permita expresar las relaciones entre los datos.
+
+El proyecto surge en este contexto como una herramienta web que unifica la organización visual de información con la actualización automática de datos provenientes de APIs externas. Inspirado en la metáfora del pizarrón de corcho, popularizada en series policiales donde las tarjetas se conectan con hilos para revelar relaciones, el sistema permite al usuario construir tableros inteligentes donde cada tarjeta representa una fuente de información viva, y los hilos entre ellas expresan relaciones, dependencias o secuencias temporales. Los tableros pueden compartirse para trabajar sobre ellos en tiempo real, y un servidor MCP permite que los agentes de inteligencia artificial los utilicen para guardar y consultar sus propias memorias, que el usuario puede ver y editar como cualquier otra tarjeta.
+
+\section{Objetivo}
+El objetivo general del proyecto es desarrollar una aplicación web que permita reunir en tableros visuales información proveniente de fuentes externas, mantenerla actualizada de forma automática y expresar las relaciones entre los datos, ofreciendo además a los agentes de inteligencia artificial un medio para gestionar sus memorias sobre la misma herramienta.
+
+Para alcanzarlo, se plantearon los siguientes objetivos específicos:
+\begin{itemize}
+  \item Construir un lienzo en el que las tarjetas puedan crearse, moverse y conectarse mediante hilos.
+  \item Ofrecer un catálogo de integraciones predefinidas que no requieran conocimientos técnicos y permitir conectar tarjetas a APIs personalizadas.
+  \item Actualizar el contenido de cada tarjeta de forma automática, según la frecuencia configurada.
+  \item Almacenar de forma segura las credenciales necesarias para acceder a fuentes privadas.
+  \item Permitir compartir tableros y reflejar en tiempo real los cambios de todos sus miembros.
+  \item Exponer los tableros a los agentes de inteligencia artificial mediante un servidor MCP, para que gestionen sus memorias como tarjetas.
+\end{itemize}
+
+\section{Alcance}
+El proyecto comprende el diseño, el desarrollo y la puesta en producción de una aplicación web con las siguientes capacidades:
+\begin{itemize}
+  \item Tableros con tarjetas e hilos, donde una tarjeta puede ser estática, como una nota o una imagen, o mostrar datos de una fuente externa. Los tableros pueden compartirse con otras personas y se actualizan en tiempo real.
+  \item Un catálogo de integraciones predefinidas y la posibilidad de conectar APIs propias, mediante peticiones \texttt{GET} o \texttt{POST} con respuesta en JSON o HTML.
+  \item Una bóveda para las credenciales de los servicios externos.
+  \item Organizaciones, planes de uso y suscripciones pagas.
+  \item Un servidor MCP para que los agentes de inteligencia artificial utilicen los tableros.
+\end{itemize}
+
+Quedan fuera del alcance las aplicaciones móviles nativas, el uso sin conexión y la escritura en los servicios externos: las tarjetas conectadas muestran información, pero no están pensadas para modificarla en su origen. En un teléfono, los tableros pueden consultarse pero no editarse.
+
+\section{Limitaciones y restricciones}
+El trabajo se desarrolló con las siguientes restricciones:
+\begin{itemize}
+  \item \textbf{Del dominio.} Las tarjetas estáticas, como las notas y las imágenes, no dependen de ningún servicio. En cambio, las que muestran datos externos requieren que el servicio ofrezca una API o una página web accesible, y quedan sujetas a su disponibilidad, sus condiciones de uso y sus límites de consultas.
+  \item \textbf{De la tecnología.} El sistema se apoya en servicios de terceros para el alojamiento, las bases de datos, los correos y los pagos, y en el nivel de servicio contratado con cada uno.
+  \item \textbf{Del equipo.} El desarrollo estuvo a cargo de tres personas durante el período académico, por lo que se priorizaron las funcionalidades necesarias para cumplir los objetivos.
+\end{itemize}
+
+Las limitaciones del resultado obtenido se detallan en el Capítulo~\ref{chap:conclusiones}.
+
+\section{Justificación}
+La propuesta se justifica en tres ejes:
+
+\textbf{Utilidad práctica.} Los casos de uso del sistema abarcan perfiles de usuario muy diversos: desde un viajero que quiere consolidar precios de vuelos, hoteles y atracciones en un único tablero visual, hasta un equipo de desarrollo que necesita visualizar el estado de sus issues, PRs y dependencias en tiempo real. Esta versatilidad lo diferencia de soluciones de nicho y lo posiciona como una herramienta de propósito general.
+
+\textbf{Relevancia tecnológica.} La incorporación del protocolo MCP (Model Context Protocol) como mecanismo de integración permite que, además de consultar APIs REST, el sistema pueda ser utilizado directamente por agentes de inteligencia artificial. Esto abre la puerta a casos de uso avanzados como la organización de memorias y contexto para sistemas de IA \cite{mcp_intro}.
+
+\textbf{Complejidad técnica apropiada.} El proyecto involucra desafíos relevantes para un trabajo final de Ingeniería Informática: diseño de un sistema extensible para integraciones heterogéneas, manejo de autenticación y credenciales de terceros, sincronización de datos en tiempo real, y construcción de una interfaz interactiva y altamente personalizable.
+
+\section{Estructura del informe}
+El resto del informe se organiza de la siguiente manera. El Capítulo~\ref{chap:estado_arte} analiza las herramientas existentes y las técnicas de memoria para agentes, e identifica la necesidad que el proyecto busca cubrir. El Capítulo~\ref{chap:gestion} describe la metodología, la planificación y los riesgos. El Capítulo~\ref{chap:requerimientos} presenta los usuarios y los requisitos, y el Capítulo~\ref{chap:interfaces}, la navegación de la aplicación. Los Capítulos~\ref{chap:alto_nivel} y \ref{chap:bajo_nivel} explican la arquitectura, las decisiones de diseño y los componentes del sistema. El Capítulo~\ref{chap:testing} reúne los casos de prueba, sus resultados y la trazabilidad con los requisitos. El Capítulo~\ref{chap:monetizacion} analiza los costos, los planes y el escalamiento. Por último, el Capítulo~\ref{chap:conclusiones} compara los objetivos con los resultados y propone el trabajo futuro. Los Anexos~\ref{anexo:colecciones} y \ref{anexo:endpoints} detallan las colecciones de la base de datos y los endpoints de la API, y el Glosario, al final del documento, define los términos técnicos.
