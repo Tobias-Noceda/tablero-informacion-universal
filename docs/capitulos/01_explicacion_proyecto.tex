@@ -84,7 +84,7 @@ La propuesta se justifica en tres ejes:
 
 \textbf{Utilidad práctica.} Los casos de uso del sistema abarcan perfiles de usuario muy diversos: desde un viajero que quiere consolidar precios de vuelos, hoteles y atracciones en un único tablero visual, hasta un equipo de desarrollo que necesita visualizar el estado de sus issues, PRs y dependencias en tiempo real. Esta versatilidad lo diferencia de soluciones de nicho y lo posiciona como una herramienta de propósito general.
 
-\textbf{Relevancia tecnológica.} La incorporación del protocolo MCP (Model Context Protocol) como mecanismo de integración coloca al sistema en la vanguardia de las herramientas de productividad, permitiendo conectar no solo APIs REST tradicionales sino también servidores de contexto para modelos de lenguaje. Esto abre la puerta a casos de uso avanzados como la organización de memorias y contexto para sistemas de IA \cite{mcp_intro}.
+\textbf{Relevancia tecnológica.} La incorporación del protocolo MCP (Model Context Protocol) como mecanismo de integración permite que, además de consultar APIs REST, el sistema pueda ser utilizado directamente por agentes de inteligencia artificial. Esto abre la puerta a casos de uso avanzados como la organización de memorias y contexto para sistemas de IA \cite{mcp_intro}.
 
 \textbf{Complejidad técnica apropiada.} El proyecto involucra desafíos relevantes para un trabajo final de Ingeniería Informática: diseño de un sistema extensible para integraciones heterogéneas, manejo de autenticación y credenciales de terceros, sincronización de datos en tiempo real, y construcción de una interfaz interactiva y altamente personalizable.
 
@@ -97,6 +97,7 @@ La propuesta se justifica en tres ejes:
   \item[BSON, o Binary JSON:] Formato binario en el que MongoDB almacena los documentos.
   \item[CI/CD, o Continuous Integration / Continuous Delivery:] Práctica de integrar, probar y desplegar automáticamente cada cambio en el código.
   \item[CORS, o Cross-Origin Resource Sharing:] Mecanismo del navegador que regula las peticiones entre sitios de distinto origen.
+  \item[CRDT, o Conflict-free Replicated Data Type:] Estructura de datos que permite combinar ediciones simultáneas sin conflictos.
   \item[CRUD, o Create, Read, Update, Delete:] Operaciones asociadas a las entidades de un dominio.
   \item[CSS, o Cascading Style Sheets:] Lenguaje que define la presentación visual de las páginas web.
   \item[EdDSA, o Edwards-curve Digital Signature Algorithm:] Algoritmo de firma digital de curva elíptica, utilizado en su variante Ed25519 para firmar los tokens de acceso.
@@ -114,7 +115,7 @@ La propuesta se justifica en tres ejes:
   \item[OAuth2, u Open Authorization 2.0:] Protocolo que permite a una aplicación acceder a recursos de un usuario en otro servicio sin conocer su contraseña.
   \item[OIDC, u OpenID Connect:] Capa de identidad construida sobre OAuth2, utilizada para el inicio de sesión con Google.
   \item[OWASP, u Open Worldwide Application Security Project:] Fundación que publica guías y buenas prácticas de seguridad para aplicaciones web.
-  \item[PKG, o Personal Knowledge Graph:] Tablero de gestión y visualización de información, administrado por el usuario.
+  \item[PKG, o Personal Knowledge Graph:] Grafo de conocimiento personal. Representa la información de una persona como entidades relacionadas entre sí.
   \item[PR, o Pull Request:] Solicitud para incorporar un conjunto de cambios a la rama principal de un repositorio, que habilita su revisión previa.
   \item[RAG, o Retrieval-Augmented Generation:] Técnica que agrega al contexto de un modelo de lenguaje información recuperada de una base documental.
   \item[REST, o Representational State Transfer:] Estilo de arquitectura para APIs web basado en recursos y en los métodos del protocolo HTTP.
@@ -123,6 +124,8 @@ La propuesta se justifica en tres ejes:
   \item[SPA, o Single Page Application:] Aplicación web que carga una única página y actualiza su contenido de forma dinámica.
   \item[SSG, o Static Site Generation:] Generación de las páginas de un sitio en tiempo de compilación.
   \item[SSR, o Server-Side Rendering:] Renderizado de las páginas en el servidor antes de enviarlas al navegador.
+  \item[SUS, o System Usability Scale:] Cuestionario estándar de diez preguntas que mide la usabilidad percibida de un sistema, en una escala de 0 a 100.
+  \item[SSRF, o Server-Side Request Forgery:] Ataque que consiste en hacer que un servidor realice peticiones a direcciones internas.
   \item[STUN, o Session Traversal Utilities for NAT:] Protocolo que permite a dos navegadores descubrir sus direcciones públicas para establecer una conexión directa.
   \item[TTL, o Time To Live:] Tiempo de vida de un dato almacenado en caché antes de ser descartado.
   \item[UML, o Unified Modeling Language:] Lenguaje estándar de modelado para especificar y documentar sistemas de software.

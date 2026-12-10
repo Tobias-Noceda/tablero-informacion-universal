@@ -6,11 +6,11 @@ El sistema es una aplicación web de tableros inteligentes que permite a los usu
 
 Las tarjetas se disponen libremente sobre un tablero de estilo lienzo, donde el usuario puede posicionarlas, redimensionarlas y conectarlas entre sí mediante hilos visuales que expresan relaciones, dependencias o secuencias temporales. Esta metáfora, inspirada en el clásico pizarrón de corcho, permite construir estructuras de información que se adaptan naturalmente a casos de uso muy diversos.
 
-El sistema ofrece un conjunto de integraciones predefinidas con servicios populares, que permiten a cualquier usuario conectar tarjetas a fuentes de datos conocidas con mínima configuración. Para usuarios más avanzados, se habilita la posibilidad de conectar tarjetas a APIs externas personalizadas o a servidores MCP, extendiendo las capacidades del sistema de forma prácticamente ilimitada.
+El sistema ofrece un conjunto de integraciones predefinidas con servicios populares, que permiten a cualquier usuario conectar tarjetas a fuentes de datos conocidas con mínima configuración. Para usuarios más avanzados, se habilita la posibilidad de conectar tarjetas a APIs externas personalizadas. A su vez, el sistema expone un servidor MCP, mediante el cual un agente de inteligencia artificial puede leer y modificar los tableros del usuario.
 
 Adicionalmente, el sistema incorpora un mecanismo de memorias, que permite al usuario guardar y organizar información persistente dentro del tablero, vinculándola con otras tarjetas para mantener contexto a lo largo del tiempo. Esta funcionalidad resulta especialmente útil en flujos de trabajo que involucran modelos de lenguaje u otros sistemas que se benefician del contexto acumulado.
 
-El acceso a la plataforma requiere autenticación, pudiendo el usuario registrarse con email y contraseña, o mediante Google. Cada usuario gestiona sus propios tableros de forma privada, con la posibilidad de compartirlos o exportarlos según sus necesidades.
+El acceso a la plataforma requiere autenticación, pudiendo el usuario registrarse con email y contraseña, o mediante Google. Cada usuario gestiona sus propios tableros de forma privada, con la posibilidad de compartirlos con otras personas según sus necesidades.
 
 \section{Usuarios representativos}
 Los usuarios a quienes el proyecto está dirigido cumplen con la siguiente descripción, y a partir de esta se toman decisiones de diseño que mejor reflejen las necesidades de las mismas:
@@ -22,10 +22,10 @@ Los usuarios a quienes el proyecto está dirigido cumplen con la siguiente descr
   \item \textbf{Características no influyentes:} No se encontraron razones para discriminar a los usuarios por nivel socioeconómico, sexo, nacionalidad, oficio y cultura.
 \end{itemize}
 
-\section{Especificación de Requisitos (MVP)}
+\section{Especificación de Requisitos}
 
 \subsection{Listado de Requisitos Funcionales}
-A continuación se detallan en una tabla todos los requisitos funcionales iniciales.
+A continuación se detallan en una tabla todos los requisitos funcionales. Los requisitos RF-01 a RF-13 se definieron al inicio del proyecto, y los requisitos RF-14 a RF-19 se incorporaron durante el desarrollo. Los cambios respecto de la definición inicial se explican en la Sección~\ref{sec:cambios_alcance}.
 
 \begin{table}[H]
   \centering
@@ -35,7 +35,7 @@ A continuación se detallan en una tabla todos los requisitos funcionales inicia
     ID & Requisito & Prioridad \\
     \midrule
     RF-01 & El usuario puede registrarse en la plataforma & Alta \\
-    RF-02 & El usuario puede iniciar sesión con un proveedor externo (Google, GitHub) & Media \\
+    RF-02 & El usuario puede iniciar sesión con un proveedor externo (Google) & Media \\
     RF-03 & El usuario puede cerrar sesión & Alta \\
     RF-04 & El usuario puede crear un tablero personalizado & Alta \\
     RF-05 & El usuario puede agregar tarjetas al tablero & Alta \\
@@ -43,20 +43,26 @@ A continuación se detallan en una tabla todos los requisitos funcionales inicia
     RF-07 & El usuario puede conectar una tarjeta a una API externa predefinida & Alta \\
     RF-08 & El usuario puede conectar una tarjeta a una API externa personalizada & Media \\
     RF-09 & Las tarjetas se actualizan automáticamente con los últimos datos de su fuente & Alta \\
-    RF-10 & El usuario puede conectarse a un tablero mediante un servidor MCP & Media \\
-    RF-11 & El usuario puede organizar y etiquetar memorias dentro del tablero & Media \\
+    RF-10 & Un agente de inteligencia artificial puede leer y modificar los tableros del usuario mediante el servidor MCP del sistema & Media \\
+    RF-11 & El usuario y sus agentes pueden guardar memorias en un tablero y relacionarlas entre sí & Media \\
     RF-12 & El usuario puede personalizar el estilo visual de cada tarjeta & Baja \\
-    RF-13 & El usuario puede compartir o exportar un tablero & Baja \\
+    RF-13 & El usuario puede compartir un tablero con otras personas, asignando a cada una el rol de editor o de lector & Baja \\
+    RF-14 & El usuario puede gestionar las credenciales de un tablero y usarlas en sus tarjetas sin exponerlas & Alta \\
+    RF-15 & Los miembros de un tablero ven en tiempo real los cambios de los demás & Alta \\
+    RF-16 & El usuario puede crear organizaciones, cuyos miembros acceden a sus tableros & Media \\
+    RF-17 & El usuario puede elegir un plan y suscribirse a él, y el sistema aplica sus límites & Media \\
+    RF-18 & El usuario puede definir tipos de tarjeta propios y reutilizarlos & Media \\
+    RF-19 & El administrador de la plataforma puede modificar el catálogo de integraciones sin desplegar una nueva versión & Baja \\
     \bottomrule
   \end{tabularx}
-  \caption{Listado de Requisitos Funcionales Iniciales}
+  \caption{Listado de Requisitos Funcionales}
   \label{tab:rf_iniciales}
 \end{table}
 
 \subsection{Listado de Requisitos no funcionales}
 El trabajo apunta a tener un alto grado de calidad, propio de un proyecto de ingeniería informática. Para ello, se busca cumplir no solo con los requisitos funcionales propuestos del producto, sino también requisitos no propios del negocio, que refieren a la calidad del servicio en sí.
 
-A continuación se detalla el listado de requisitos no funcionales de la aplicación:
+A continuación se detalla el listado de requisitos no funcionales de la aplicación. Cada uno se formuló con un criterio verificable, y su resultado se presenta en la matriz de trazabilidad (Tabla~\ref{tab:trazabilidad_rnf}):
 
 \begin{table}[H]
   \centering
@@ -65,18 +71,45 @@ A continuación se detalla el listado de requisitos no funcionales de la aplicac
     \toprule
     ID & Requisito & Categoría \\
     \midrule
-    RNF-01 & Los tableros deben actualizarse en menos de 5 segundos ante cambios en las tarjetas & Performance \\
-    RNF-02 & Las credenciales de APIs externas deben almacenarse de forma segura & Seguridad \\
-    RNF-03 & El sistema debe ser usable sin conocimientos técnicos avanzados para APIs predefinidas & Usabilidad \\
-    RNF-04 & El sistema debe soportar la incorporación de nuevas integraciones sin rediseño estructural & Extensibilidad \\
-    RNF-05 & El tablero debe ser responsivo y funcionar correctamente en navegadores modernos & Compatibilidad \\
-    RNF-06 & La comunicación con servidores MCP debe seguir el protocolo estándar definido & Interoperabilidad \\
-    RNF-07 & La aplicación debe ofrecer sus servicios con un 99.9\% de disponibilidad & Disponibilidad \\
+    RNF-01 & El 95~\% de los cambios de un tablero debe llegar a los demás miembros conectados en menos de 2 segundos & Performance \\
+    RNF-02 & Las credenciales de APIs externas deben almacenarse cifradas, y su valor no debe devolverse al cliente después de guardarlo & Seguridad \\
+    RNF-03 & Al menos el 80~\% de los usuarios sin conocimientos técnicos debe completar sin ayuda las tareas UX-01 a UX-03, con un puntaje promedio de al menos 68 en la escala SUS & Usabilidad \\
+    RNF-04 & Una nueva integración debe poder incorporarse al catálogo sin modificar ni desplegar código & Extensibilidad \\
+    RNF-05 & La aplicación debe funcionar en los motores Chromium, Firefox y WebKit, y un tablero debe poder consultarse desde un teléfono & Compatibilidad \\
+    RNF-06 & El servidor MCP debe poder utilizarse desde un cliente estándar del protocolo, sin adaptaciones & Interoperabilidad \\
+    RNF-07 & La aplicación debe mantener una disponibilidad medida de al menos el 99,5~\%, y la caída del servicio de tiempo real o de una API externa no debe impedir el uso del tablero & Disponibilidad \\
+    RNF-08 & La interfaz y los correos deben estar disponibles en español y en inglés & Internacionalización \\
     \bottomrule
   \end{tabularx}
-  \caption{Listado de Requisitos No Funcionales Iniciales}
+  \caption{Listado de Requisitos No Funcionales}
   \label{tab:rnf_iniciales}
 \end{table}
+
+\subsection{Cambios respecto de la definición inicial}
+\label{sec:cambios_alcance}
+Durante el desarrollo, algunos requisitos se redefinieron para que describan lo que el sistema hace, y la parte que no se implementó pasó a trabajo futuro. La Tabla~\ref{tab:cambios_requisitos} resume estos cambios y sus motivos.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    ID & Definición inicial & Implementado & Motivo \\
+    \midrule
+    RF-02 & Inicio de sesión con Google y GitHub. & Solo con Google. & GitHub no ofrece OpenID Connect para el inicio de sesión de usuarios, por lo que requiere un desarrollo aparte. Pasó a trabajo futuro. \\
+    RF-10 & Conectar un tablero a un servidor MCP externo. & El sistema expone su propio servidor MCP, al que se conectan los agentes. & Es el sentido de la conexión que permite a un agente gestionar sus memorias, que es el objetivo del proyecto. \\
+    RF-11 & Etiquetar memorias con categorías libres. & Las memorias se relacionan mediante hilos con nombre y dirección, y se distinguen por color. & Las relaciones con nombre expresan más contexto que una etiqueta. Las categorías libres pasaron a trabajo futuro. \\
+    RF-13 & Enlace público de lectura y exportación. & Compartir con personas registradas, con rol de editor o de lector. & Se priorizó la colaboración con control de acceso. El enlace público y la exportación pasaron a trabajo futuro. \\
+    RNF-01 & Actualización en menos de 5 segundos. & Se precisó qué se mide y con qué percentil. & La definición no distinguía entre el aviso de un cambio y la actualización de un dato externo. \\
+    RNF-07 & Disponibilidad del 99,9~\%. & Disponibilidad medida del 99,5~\% y continuidad ante fallas parciales. & El valor inicial no puede comprobarse en el período disponible y depende de servicios de terceros. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Requisitos redefinidos durante el desarrollo}
+  \label{tab:cambios_requisitos}
+\end{table}
+
+Los requisitos RF-14 a RF-19 corresponden a funcionalidades que no figuraban en el listado inicial y que surgieron de los objetivos del proyecto: el almacenamiento seguro de credenciales, la colaboración en tiempo real, el trabajo en equipo, la monetización y la extensibilidad del catálogo.
 
 \subsection{Historias de usuario}
 
@@ -86,17 +119,18 @@ Como usuario nuevo, quiero poder registrarme con email y contraseña, para acced
 \textbf{Criterios de aceptación:}
 \begin{itemize}
   \item El formulario requiere nombre, email y contraseña
-  \item Se valida que el email tenga formato válido y no esté ya registrado
-  \item La contraseña debe cumplir requisitos mínimos de seguridad (mínimo 8 caracteres)
-  \item Al registrarse exitosamente, el usuario queda autenticado y es redirigido al tablero
+  \item Se valida que el email tenga formato válido. Si ya está registrado, no se informa en pantalla sino mediante un correo a esa dirección, para no revelar qué emails tienen cuenta
+  \item La contraseña debe cumplir requisitos mínimos de seguridad (entre 8 y 128 caracteres)
+  \item El usuario recibe un correo con un enlace de verificación; al abrirlo queda autenticado y es redirigido a la pantalla de inicio
+  \item El usuario puede restablecer una contraseña olvidada mediante un enlace enviado por correo
 \end{itemize}
 
 \subsubsection*{RF-02 - Iniciar sesión con proveedor externo}
-Como usuario, quiero poder iniciar sesión con Google o GitHub, para acceder a la plataforma sin tener que crear credenciales nuevas.
+Como usuario, quiero poder iniciar sesión con Google, para acceder a la plataforma sin tener que crear credenciales nuevas.
 
 \textbf{Criterios de aceptación:}
 \begin{itemize}
-  \item Se muestran botones de acceso rápido con Google y GitHub
+  \item Se muestra un botón de acceso rápido con Google
   \item Al autenticarse por primera vez con un proveedor externo, se crea una cuenta automáticamente
   \item Si ya existe una cuenta con el mismo email, se vincula al proveedor
 \end{itemize}
@@ -118,7 +152,8 @@ Como usuario, quiero poder crear un tablero personalizado, para tener un espacio
 \begin{itemize}
   \item El usuario puede crear un tablero asignándole un nombre
   \item El tablero aparece en el listado de tableros del usuario
-  \item El tablero recién creado se abre vacío y listo para agregar tarjetas
+  \item El tablero recién creado se abre listo para agregar tarjetas, vacío o a partir de un tablero de ejemplo
+  \item El dueño puede cambiar el nombre del tablero y eliminarlo
 \end{itemize}
 
 \subsubsection*{RF-05 - Agregar tarjeta al tablero}
@@ -163,7 +198,8 @@ Como usuario avanzado, quiero poder conectar una tarjeta a una API externa propi
 
 \textbf{Criterios de aceptación:}
 \begin{itemize}
-  \item El usuario puede ingresar la URL del endpoint, método HTTP y headers necesarios
+  \item El usuario puede ingresar la URL del endpoint, el método HTTP (\texttt{GET} o \texttt{POST}), los headers y los parámetros necesarios, hasta 20 de cada uno, y un cuerpo JSON de hasta 16 KB
+  \item El usuario puede probar el pedido antes de guardarlo y elegir el dato a mostrar sobre la respuesta obtenida
   \item Las credenciales se almacenan de forma segura y no se exponen en la interfaz
   \item La tarjeta muestra la respuesta de la API o un mensaje de error descriptivo si la llamada falla
   \item El usuario puede editar o eliminar la configuración de la API en cualquier momento
@@ -180,25 +216,27 @@ Como usuario, quiero que las tarjetas conectadas a fuentes externas se actualice
   \item La actualización no interrumpe la interacción del usuario con el tablero
 \end{itemize}
 
-\subsubsection*{RF-10 - Conectarse a un tablero mediante un servidor MCP}
-Como usuario avanzado, quiero poder conectarme a un tablero mediante MCP, para integrar contexto y datos provenientes de modelos de lenguaje u otros sistemas compatibles.
+\subsubsection*{RF-10 - Acceso de agentes mediante el servidor MCP}
+Como usuario avanzado, quiero que un agente de inteligencia artificial pueda acceder a mis tableros mediante MCP, para que consulte y mantenga información en mi nombre.
 
 \textbf{Criterios de aceptación:}
 \begin{itemize}
-  \item El usuario puede ingresar la URL del servidor MCP y los parámetros necesarios
-  \item El tablero permite acciones por parte de agentes
+  \item El usuario puede crear tokens personales con un vencimiento de 7, 15 o 30 días, y revocarlos en cualquier momento
+  \item El agente se conecta a la URL del servidor MCP con un token y puede leer, crear, modificar y eliminar tableros, tarjetas e hilos
+  \item El agente actúa con los permisos del usuario y no puede acceder a credenciales, uso compartido ni facturación
   \item La conexión sigue el protocolo MCP estándar
-  \item Se indica claramente si el servidor no responde o devuelve un error
+  \item Si una operación falla, el agente recibe un mensaje que indica el motivo
 \end{itemize}
 
-\subsubsection*{RF-11 - Organizar y etiquetar memorias}
-Como usuario, quiero poder guardar fragmentos de información como memorias dentro del tablero y etiquetarlas, para mantener el contexto acumulado a lo largo del tiempo.
+\subsubsection*{RF-11 - Guardar y relacionar memorias}
+Como usuario, quiero que mis agentes guarden información como memorias dentro de un tablero, para mantener el contexto acumulado a lo largo del tiempo y poder revisarlo.
 
 \textbf{Criterios de aceptación:}
 \begin{itemize}
-  \item El usuario puede crear una tarjeta de tipo memoria con texto libre
-  \item Las memorias pueden etiquetarse con categorías personalizadas
-  \item Las memorias pueden vincularse con otras tarjetas del tablero mediante hilos
+  \item El usuario y el agente pueden crear una memoria con texto libre, que se muestra como una tarjeta
+  \item El agente puede crear memorias vivas, que consultan una fuente externa y se actualizan periódicamente
+  \item Las memorias pueden vincularse entre sí y con otras tarjetas mediante hilos con nombre y dirección
+  \item El usuario puede corregir o eliminar cualquier memoria desde el tablero
   \item Las memorias persisten entre sesiones
 \end{itemize}
 
@@ -217,12 +255,80 @@ Como usuario, quiero poder cambiar el color, tamaño o apariencia de una tarjeta
   \item Solo los editores del tablero pueden modificar el estilo de una tarjeta
 \end{itemize}
 
-\subsubsection*{RF-13 - Compartir o exportar un tablero}
-Como usuario, quiero poder compartir mi tablero con otros o exportarlo, para colaborar o guardar una copia de mi trabajo.
+\subsubsection*{RF-13 - Compartir un tablero}
+Como usuario, quiero poder compartir mi tablero con otras personas, para colaborar sobre la misma información.
 
 \textbf{Criterios de aceptación:}
 \begin{itemize}
-  \item El usuario puede generar un enlace de solo lectura para compartir el tablero
-  \item El usuario puede exportar el tablero en al menos un formato estándar (por ejemplo, JSON o imagen)
-  \item El enlace compartido muestra el estado actual del tablero al momento de la visita
+  \item El dueño puede agregar a una persona registrada indicando su email, con el rol de editor o de lector
+  \item El dueño puede cambiar el rol de una persona o quitarle el acceso
+  \item Un lector puede ver el tablero y sus tarjetas, pero no modificarlos
+  \item Cualquier miembro puede abandonar el tablero
+\end{itemize}
+
+\subsubsection*{RF-14 - Gestionar credenciales}
+Como editor de un tablero, quiero guardar las claves de API y conectar mis cuentas externas una sola vez, para usarlas en las tarjetas sin volver a escribirlas ni exponerlas.
+
+\textbf{Criterios de aceptación:}
+\begin{itemize}
+  \item El usuario puede guardar una credencial para todo el tablero o solo para sí mismo
+  \item El usuario puede conectar una cuenta externa mediante OAuth2
+  \item Al configurar una tarjeta se ofrecen únicamente las credenciales que el usuario puede usar en ese tablero
+  \item El valor de una credencial no se muestra después de guardarla
+  \item Si un usuario pierde el acceso a una credencial, las tarjetas que la usan en su nombre dejan de ejecutarse
+\end{itemize}
+
+\subsubsection*{RF-15 - Colaborar en tiempo real}
+Como miembro de un tablero compartido, quiero ver los cambios de los demás cuando ocurren, para trabajar sobre el mismo tablero sin recargar la página.
+
+\textbf{Criterios de aceptación:}
+\begin{itemize}
+  \item Los cambios en tarjetas e hilos se muestran a los demás miembros conectados sin recargar
+  \item El usuario ve los cursores de los demás miembros conectados
+  \item Si el servicio de tiempo real no está disponible, el tablero sigue funcionando sin actualizaciones en vivo
+  \item Una persona a la que se le quita el acceso deja de recibir actualizaciones
+\end{itemize}
+
+\subsubsection*{RF-16 - Trabajar en organizaciones}
+Como responsable de un equipo, quiero crear una organización y sumar a sus integrantes, para que los tableros del equipo estén disponibles para todos sin compartirlos uno por uno.
+
+\textbf{Criterios de aceptación:}
+\begin{itemize}
+  \item El usuario que crea una organización queda como administrador
+  \item Un administrador puede agregar personas, cambiar su rol y quitarlas
+  \item Los miembros ven los tableros de la organización y los administradores pueden editarlos
+  \item Una organización conserva siempre al menos un administrador
+  \item Una organización solo puede eliminarse cuando no tiene tableros
+\end{itemize}
+
+\subsubsection*{RF-17 - Elegir un plan y suscribirse}
+Como usuario, quiero elegir un plan acorde a mi uso y pagarlo desde la aplicación, para acceder a más tableros, tarjetas y funciones.
+
+\textbf{Criterios de aceptación:}
+\begin{itemize}
+  \item El usuario puede consultar los planes, sus límites y su precio sin iniciar sesión
+  \item El usuario puede suscribirse a un plan pago mediante Mercado Pago, cambiarlo y cancelarlo
+  \item Al confirmarse el pago, el plan se actualiza sin intervención manual
+  \item Si una acción supera un límite del plan, el sistema la rechaza e indica cuál, y conserva lo ya creado
+\end{itemize}
+
+\subsubsection*{RF-18 - Definir tipos de tarjeta propios}
+Como usuario avanzado, quiero guardar la configuración de una tarjeta como un tipo reutilizable, para crear tarjetas similares sin volver a configurar la API.
+
+\textbf{Criterios de aceptación:}
+\begin{itemize}
+  \item El usuario puede definir un tipo de tarjeta o crearlo a partir de una tarjeta existente
+  \item El tipo puede pertenecer al usuario, a un tablero o a una organización, y solo se ofrece a quienes corresponde
+  \item Si se elimina un tipo, las tarjetas creadas con él siguen funcionando
+\end{itemize}
+
+\subsubsection*{RF-19 - Administrar el catálogo de integraciones}
+Como administrador de la plataforma, quiero agregar, corregir y retirar integraciones del catálogo, para responder a cambios en las APIs externas sin desplegar una nueva versión.
+
+\textbf{Criterios de aceptación:}
+\begin{itemize}
+  \item El administrador puede crear o reemplazar una integración, cuya definición se valida antes de guardarla
+  \item Al retirar una integración deja de ofrecerse, pero las tarjetas existentes siguen funcionando
+  \item Solo los administradores de la plataforma pueden modificar el catálogo
+  \item La administración se realiza mediante la API, ya que no cuenta con una pantalla propia
 \end{itemize}

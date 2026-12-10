@@ -16,7 +16,7 @@ Los servicios dependen únicamente de las interfaces definidas en el paquete \te
 
 A continuación se describen los componentes que ya se encuentran implementados en el incremento actual, indicando para cada uno su responsabilidad, su estructura en capas y los requisitos funcionales que cubre.
 
-\section{Autenticación y Usuarios}
+\section{Autenticación y usuarios}
 Este componente, materializado en los paquetes \texttt{auth} y \texttt{users}, es responsable del registro, el inicio de sesión local y federado, y la gestión del perfil propio, cubriendo los requisitos RF-01, RF-02 y RNF-02. Al igual que el resto de los componentes, se divide en controlador, servicio y adaptadores: argon2id para el hash de contraseñas, un keyring EdDSA para firmar los tokens, un cliente OIDC para Google y Redis para las sesiones y los límites de tasa.
 
 La Figura~\ref{fig:clases_auth} presenta el diagrama de clases del componente. Los tres servicios dependen únicamente de interfaces: el almacenamiento de usuarios y sesiones, el hash de contraseñas, la firma de tokens, los límites de tasa, el envío de correos y el proveedor de identidad de Google, cuyas implementaciones concretas se encuentran en el paquete \texttt{ports}.
@@ -87,8 +87,8 @@ Las clases que intervienen se muestran en la Figura~\ref{fig:clases_access}. El 
   POST/DELETE & /groups/\{id\}/members & Agregar/quitar un miembro. \\
 \end{tablaendpoints}
 
-\section{Gestión de Tableros}
-Este componente, materializado en el paquete \texttt{boards}, es responsable del CRUD de tableros, de la gestión de miembros por rol y de las conexiones (\texttt{strands}) entre tarjetas, cubriendo los requisitos RF-04 y RF-06. Internamente se divide en tres capas bien diferenciadas.
+\section{Gestión de tableros}
+Este componente, materializado en el paquete \texttt{boards}, es responsable del CRUD de tableros, de la gestión de miembros por rol y de los hilos (\texttt{strands}) entre tarjetas, cubriendo los requisitos RF-04 y RF-06. Internamente se divide en tres capas bien diferenciadas.
 
 El controlador, en \texttt{controllers/boards/controllers.go}, expone los endpoints REST bajo \texttt{/v1/boards}. El servicio, en \texttt{services/boards/main.go}, verifica el rol del llamante a través del puerto \texttt{Access}, orquesta las operaciones de dominio y delega la persistencia en el puerto \texttt{infrastructure.Database}, sin acoplarse a ninguna tecnología concreta. Finalmente, el adaptador en \texttt{ports/mongo/mon.go} provee la implementación concreta sobre MongoDB.
 
@@ -128,7 +128,7 @@ Finalmente, quitar a un miembro o eliminar el tablero desencadena la purga de lo
 
 Las operaciones de creación consultan además el plan de quien paga el tablero, su dueño o el pagador de su organización. Crear un tablero verifica la cantidad de tableros del espacio, y agregar una persona verifica la cantidad de asientos. Al superar un límite, la operación responde 402 indicando qué límite se alcanzó, pero nunca se elimina lo que ya existe. La respuesta de un tablero informa sus límites, los asientos ocupados y los secretos disponibles, para que el frontend anticipe estas restricciones.
 
-\section{Motor de Tarjetas}
+\section{Motor de tarjetas}
 El motor de tarjetas, en el paquete \texttt{postits}, se encarga de crear, configurar, mover y ejecutar tarjetas, cubriendo los requisitos RF-05, RF-07, RF-08, RF-12 y la configuración del rate de RF-09.
 
 El principio de diseño central de este componente es que una tarjeta constituye una descripción declarativa de cómo obtener un dato y no un fragmento de código. El motor se limita a sustituir variables, ejecutar la petición y aplicar la proyección con jq. Esta restricción es, precisamente, lo que permite cumplir el RNF-04: agregar una integración predefinida se reduce a cargar su definición en el catálogo, sin necesidad de escribir lógica nueva ni desplegar una nueva versión del backend.

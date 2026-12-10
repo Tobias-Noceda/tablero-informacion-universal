@@ -1,8 +1,8 @@
 % !TEX root = ../main.tex
-\chapter{Especificación de Casos de Prueba (MVP) y Resultados}
+\chapter{Casos de Prueba y Resultados}
 
-\section{Especificación de Casos de Prueba (MVP)}
-Para validar el incremento actual se definieron tres familias de pruebas: pruebas de funcionalidad, que verifican cada requisito funcional implementado de forma aislada sobre la API; pruebas de interfaz con usuarios reales, orientadas a garantizar la usabilidad del tablero; y pruebas de seguridad, centradas en los requisitos no funcionales críticos, en particular el almacenamiento seguro de credenciales del RNF-02. A continuación se presentan los casos correspondientes a las funcionalidades ya implementadas.
+\section{Especificación de casos de prueba}
+Para validar el sistema se definieron tres familias de pruebas: pruebas de funcionalidad, que verifican cada requisito funcional implementado de forma aislada sobre la API; pruebas de interfaz con usuarios reales, orientadas a garantizar la usabilidad del tablero; y pruebas de seguridad, centradas en los requisitos no funcionales críticos, en particular el almacenamiento seguro de credenciales del RNF-02. A continuación se presentan los casos definidos, y su resultado se detalla en la Sección~\ref{sec:resultados_testing}.
 
 \subsection{Casos de prueba de funcionalidad}
 Estos casos verifican el comportamiento esperado de cada endpoint implementado, mapeando cada prueba al requisito funcional que cubre.
@@ -22,9 +22,9 @@ Estos casos verifican el comportamiento esperado de cada endpoint implementado, 
   \endfoot
   CP-01 & RF-04 & Creación de un tablero vacío. & El tablero se crea y aparece en el listado del usuario. \\
   CP-02 & RF-05 & Agregado de una tarjeta al tablero. & La tarjeta se crea y queda asociada al tablero en su posición inicial. \\
-  CP-03 & RF-06 & Conexión de dos tarjetas mediante un hilo. & La strand se crea y queda persistida en el tablero. \\
+  CP-03 & RF-06 & Conexión de dos tarjetas mediante un hilo. & El hilo se crea y queda persistido en el tablero. \\
   CP-04 & RF-06 & Conexión con una tarjeta inexistente. & La operación es rechazada, evitando hilos colgantes. \\
-  CP-05 & RF-06 & Eliminación de una tarjeta conectada. & Se elimina la tarjeta y sus strands asociadas, sin afectar las demás. \\
+  CP-05 & RF-06 & Eliminación de una tarjeta conectada. & Se elimina la tarjeta y sus hilos asociados, sin afectar las demás. \\
   CP-06 & RF-07 & Ejecución de una integración predefinida (\texttt{dolar\_oficial}). & La tarjeta devuelve los datos esperados de la fuente externa. \\
   CP-07 & RF-07 & Integración predefinida sin un parámetro requerido. & Se reporta un error explícito por la variable faltante. \\
   CP-08 & RF-08 & Conexión a una API externa personalizada. & La tarjeta muestra el dato proyectado a partir de la respuesta. \\
@@ -54,7 +54,7 @@ Estas pruebas se realizan en sesiones moderadas con usuarios de perfil técnico 
 \end{table}
 
 \subsection{Casos de prueba de seguridad}
-Estas pruebas validan el almacenamiento seguro de credenciales exigido por el RNF-02, así como los controles de acceso propios de un sistema multiusuario.
+Estas pruebas validan el almacenamiento seguro de credenciales exigido por el RNF-02, así como los controles de acceso propios de un sistema multiusuario, el manejo de sesiones y tokens, y el acceso a recursos internos.
 
 \begin{table}[H]
   \centering
@@ -67,16 +67,27 @@ Estas pruebas validan el almacenamiento seguro de credenciales exigido por el RN
     SEC-02 & Exposición de credenciales al cliente. & La configuración devuelta al frontend omite los valores sensibles. \\
     SEC-03 & Acceso de un usuario a un tablero ajeno. & El acceso es rechazado; solo el dueño y los colaboradores pueden verlo. \\
     SEC-04 & Ejecución de una expresión de proyección costosa. & El timeout aborta la query sin afectar al resto del proceso. \\
+    SEC-05 & Modificación de un tablero por parte de un lector. & Puede ver el tablero y sus tarjetas, pero no crearlas, editarlas ni usar credenciales. \\
+    SEC-06 & Uso de una credencial compartida después de retirar el permiso. & Las tarjetas que la utilizan dejan de ejecutarse. \\
+    SEC-07 & Reutilización de un token de refresco ya rotado. & Se revocan todas las sesiones derivadas de ese inicio de sesión. \\
+    SEC-08 & Conexión en vivo de un miembro removido del tablero. & La conexión se cierra en la siguiente renovación. \\
+    SEC-09 & Uso de un token personal fuera de las rutas permitidas. & El acceso es rechazado con un 403. \\
+    SEC-10 & Tarjeta que apunta a una dirección interna de la infraestructura. & La petición se bloquea antes de establecer la conexión. \\
+    SEC-11 & Fuente externa que redirige a otro servidor. & La redirección es rechazada; en el mismo servidor se siguen como máximo dos. \\
+    SEC-12 & Consentimiento OAuth2 completado por un usuario distinto al que lo inició. & El intercambio es rechazado. \\
+    SEC-13 & Intentos repetidos de inicio de sesión, incluso falsificando la dirección de origen. & Se rechazan con un 429 al superar el límite. \\
+    SEC-14 & Solicitud de renovación de sesión desde otro sitio. & La solicitud es rechazada. \\
     \bottomrule
   \end{tabularx}
   \caption{Casos de prueba de seguridad}
   \label{tab:cp_seguridad}
 \end{table}
 
-\section{Resultados de Testing}
+\section{Resultados de testing}
+\label{sec:resultados_testing}
 Se desarrollaron los tests unitarios, de integración y de punta a punta, con el objeto de corroborar la correcta implementación del sistema en base a las pruebas definidas. Se configuró un sistema de CI/CD para asegurar la consistencia del código fuente a medida que avanza el equipo. En la Tabla~\ref{tab:resultados_testing} se resumen los resultados de la última ejecución.
 
-En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo los adaptadores de MongoDB y Redis, que se validan con 74 pruebas de integración ejecutadas contra instancias reales de ambas bases y un servidor OAuth2 simulado. Al sumar las pruebas de integración, la cobertura de todos los paquetes del backend, adaptadores incluidos, es del 86,1~\%. En el frontend, la cobertura corresponde a los módulos de lógica, sin los componentes visuales ni el código generado para las traducciones; los componentes se ejercitan con las pruebas de punta a punta. Todas las suites se ejecutan automáticamente en GitHub Actions ante cada cambio.
+En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo los adaptadores de MongoDB y Redis, que se validan con 75 pruebas de integración ejecutadas contra instancias reales de ambas bases y un servidor OAuth2 simulado. Al sumar las pruebas de integración, la cobertura de todos los paquetes del backend, adaptadores incluidos, es del 86,1~\%. En el frontend, la cobertura corresponde a los módulos de lógica, sin los componentes visuales ni el código generado para las traducciones; los componentes se ejercitan con las pruebas de punta a punta. Todas las suites se ejecutan automáticamente en GitHub Actions ante cada cambio.
 
 \begin{table}[H]
   \centering
@@ -85,8 +96,8 @@ En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo lo
     \toprule
     Servicio & Tipo de pruebas & Tests & Cobertura \\
     \midrule
-    Backend (Go) & Unitarias y de controladores & 666 & 85,4 \% de sentencias \\
-    Backend (Go) & Integración con MongoDB, Redis y OAuth2 simulado & 74 & 86,1 \% con las unitarias \\
+    Backend (Go) & Unitarias y de controladores & 667 & 85,4 \% de sentencias \\
+    Backend (Go) & Integración con MongoDB, Redis y OAuth2 simulado & 75 & 86,1 \% con las unitarias \\
     Tiempo real (Node.js) & Unitarias & 19 & 93,7 \% de líneas \\
     Frontend (SvelteKit) & Unitarias de módulos y lógica & 254 & 83,2 \% de sentencias \\
     Servidor MCP (xmcp) & Unitarias de las herramientas & 61 & 99,0 \% de líneas \\
@@ -98,6 +109,52 @@ En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo lo
 \end{table}
 
 Las pruebas de usabilidad se desarrollaron con un grupo selecto de personas, siguiendo el modelo de usuarios representativos. Se construyó un diseño preliminar de la web en Figma, y a partir de la misma se iteró con los usuarios hasta conseguir un nivel de éxito aceptable según el equipo.
+
+\subsection{Resultado de los casos de prueba}
+La Tabla~\ref{tab:resultados_casos} indica qué prueba automatizada verifica cada caso definido en la sección anterior y su resultado en la última ejecución. Los nombres que comienzan con \texttt{Test} corresponden a pruebas del backend, y los terminados en \texttt{.spec.ts}, a pruebas de punta a punta. Se marcan con corrección los casos que inicialmente mostraron un defecto, detallado en la Sección~\ref{sec:defectos}.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.09\textwidth} >{\raggedright\arraybackslash}p{0.66\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth}}
+  \toprule
+  \textbf{Caso} & \textbf{Prueba automatizada} & \textbf{Resultado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Caso} & \textbf{Prueba automatizada} & \textbf{Resultado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Resultado individual de los casos de funcionalidad y de seguridad}
+  \label{tab:resultados_casos}
+  \endlastfoot
+  CP-01 & \path{boards.spec.ts} & Superado \\
+  CP-02 & \path{boards.spec.ts} & Superado \\
+  CP-03 & \path{connect.spec.ts} & Superado \\
+  CP-04 & \path{TestEndToEnd_AStrandNeedsBothCards} & Superado, con corrección \\
+  CP-05 & \path{TestEndToEnd_StrandsToACardBeingDeletedDoNotDangle} & Superado \\
+  CP-06 & \path{TestQuery_ArrayFilterSelectsElement}\newline \path{TestExecute_EndToEnd} & Superado \\
+  CP-07 & \path{TestCreatePostIt_MissingRequiredParam} & Superado \\
+  CP-08 & \path{preview.spec.ts} & Superado \\
+  CP-09 & \path{cards.spec.ts} & Superado \\
+  CP-10 & \path{TestExecutePostIt_CacheHit}\newline \path{TestExecutePostIt_CacheMissRunsExecuter} & Superado \\
+  SEC-01 & \path{TestPut_StoresOnlyCiphertext} & Superado \\
+  SEC-02 & \path{TestEndToEnd_BoardSecretsAreWriteOnly}\newline \path{credentials.spec.ts} & Superado \\
+  SEC-03 & \path{TestEndToEnd_AStrangerSeesNothingOfABoard} & Superado \\
+  SEC-04 & \path{TestExecute_ACostlyQueryIsCutShort} & Superado \\
+  SEC-05 & \path{TestEndToEnd_BoardRoles}\newline \path{collaboration.spec.ts} & Superado \\
+  SEC-06 & \path{TestEndToEnd_SharedSecretStopsWhenRevoked} & Superado \\
+  SEC-07 & \path{TestRefresh_ReuseAfterGraceRevokesTheFamily} & Superado \\
+  SEC-08 & \path{socket.test.ts}: \textit{drops a socket whose user lost the board at renewal} & Superado \\
+  SEC-09 & \path{TestEndToEnd_AccessTokenReachesOnlyTheAllowlist}\newline \path{profile.spec.ts} & Superado \\
+  SEC-10 & \path{TestEndToEnd_ACardCannotReachInternalAddresses}\newline \path{TestIsSafeIP} & Superado, con corrección \\
+  SEC-11 & \path{TestClient_RedirectsStayOnTheSameHost}\newline \path{TestClient_FollowsAtMostTwoRedirects} & Superado \\
+  SEC-12 & \path{TestCallback_OnlyTheUserWhoStartedItMayFinishIt} & Superado \\
+  SEC-13 & \path{TestEndToEnd_LoginIsRateLimited}\newline \path{TestEndToEnd_AMadeUpForwardedForDoesNotDodgeTheLoginLimit} & Superado, con corrección \\
+  SEC-14 & \path{TestEndToEnd_CookieRoutesRefuseCrossSiteRequests} & Superado \\
+\end{longtable}
+\endgroup
 
 \subsection{Pruebas de punta a punta}
 Las pruebas de punta a punta recorren la aplicación desde un navegador, como lo haría una persona, contra el sistema completo desplegado con Docker. Se implementaron con Playwright e incluyen una fuente de datos y un proveedor de identidad simulados, para que el resultado no dependa de servicios externos. La Tabla~\ref{tab:pruebas_e2e} resume los flujos cubiertos y los requisitos con los que se relacionan.
@@ -123,14 +180,77 @@ Las pruebas de punta a punta recorren la aplicación desde un navegador, como lo
   Actualización & Actualización forzada de una tarjeta sin pasar por el caché. & RF-09 \\
   Tokens personales & Creación, uso dentro de las rutas permitidas, rechazo fuera de ellas y revocación. & RF-10 \\
   Estilo de tarjetas & Color, borde, alineación del texto y tamaño. & RF-12 \\
-  Colaboración & Compartir con roles, cambio de rol, retiro de una persona, salida de un tablero y cambios en vivo entre dos usuarios. & RF-13, RNF-01 \\
-  Organizaciones & Creación, miembros y roles, visibilidad de sus tableros y eliminación. & Ampliación de RF-13 \\
-  Credenciales & El valor guardado no aparece en la interfaz ni en las respuestas, y una tarjeta usa una credencial OAuth2 autorizada por el usuario. & RNF-02 \\
-  Tipos de tarjeta & Creación, edición, eliminación y guardado a partir de una tarjeta existente. & RNF-04 \\
-  Interfaz & Cambio de idioma, tema, vista de consulta en un teléfono y listado de planes. & RNF-05 \\
+  Colaboración & Compartir con roles, cambio de rol, retiro de una persona, salida de un tablero y cambios en vivo entre dos usuarios. & RF-13, RF-15 \\
+  Organizaciones & Creación, miembros y roles, visibilidad de sus tableros y eliminación. & RF-16 \\
+  Credenciales & El valor guardado no aparece en la interfaz ni en las respuestas, y una tarjeta usa una credencial OAuth2 autorizada por el usuario. & RF-14, RNF-02 \\
+  Tipos de tarjeta & Creación, edición, eliminación y guardado a partir de una tarjeta existente. & RF-18, RNF-04 \\
+  Interfaz & Cambio de idioma, tema, vista de consulta en un teléfono y listado de planes. & RF-17, RNF-05, RNF-08 \\
 \end{longtable}
 
 Quedan fuera de estas pruebas el pago con Mercado Pago, que requiere cuentas de prueba y una dirección pública, y los cursores en vivo, que dependen de un servidor externo de PeerJS.
+
+\subsection{Pruebas de concurrencia}
+\label{sec:pruebas_concurrencia}
+Estas pruebas lanzan la misma operación varias veces en paralelo, contra instancias reales de MongoDB y Redis, y verifican una condición que debe mantenerse siempre. La Tabla~\ref{tab:pruebas_concurrencia} presenta las situaciones evaluadas.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.40\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth}}
+  \toprule
+  \textbf{Situación} & \textbf{Qué debe cumplirse} & \textbf{Resultado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Situación} & \textbf{Qué debe cumplirse} & \textbf{Resultado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Pruebas de concurrencia}
+  \label{tab:pruebas_concurrencia}
+  \endlastfoot
+  Varias personas mueven tarjetas distintas del mismo tablero. & No se pierde ningún movimiento. & Superado \\
+  Dos personas mueven la misma tarjeta. & Queda en una de las dos posiciones, nunca en una mezcla. & Superado \\
+  Se crean hilos hacia una tarjeta mientras se la elimina. & No quedan hilos sin destino. & Superado \\
+  Se crean tableros y tarjetas en paralelo al borde del límite del plan. & El límite nunca se supera. & Superado, con corrección \\
+  Muchas solicitudes simultáneas a una tarjeta sin caché. & La API externa recibe una sola petición. & Superado, con corrección \\
+  Se renueva la sesión dos veces con la misma cookie. & Una sola renovación es válida, sin cerrar la sesión. & Superado \\
+  Dos administradores de una organización se quitan el rol entre sí. & Queda al menos un administrador. & Superado \\
+  Varias tarjetas renuevan a la vez un token OAuth2 vencido. & El proveedor recibe una sola renovación. & Superado, con corrección \\
+  Se fuerza varias veces la actualización de una tarjeta. & La fuente se consulta una sola vez. & Superado \\
+\end{longtable}
+\endgroup
+
+\subsection{Defectos encontrados y corregidos}
+\label{sec:defectos}
+La Tabla~\ref{tab:defectos} reúne los principales defectos que detectaron las pruebas. Todos se corrigieron, y cada uno quedó cubierto por una prueba o por una medición que se puede repetir.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth}}
+  \toprule
+  \textbf{Tipo de prueba} & \textbf{Defecto encontrado} & \textbf{Corrección} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Tipo de prueba} & \textbf{Defecto encontrado} & \textbf{Corrección} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Defectos encontrados por las pruebas y su corrección}
+  \label{tab:defectos}
+  \endlastfoot
+  Concurrencia & Creaciones simultáneas superaban los límites del plan. & Las creaciones de un mismo ámbito se procesan por turnos. \\
+  Concurrencia & Cada solicitud simultánea a una tarjeta sin caché consultaba la API externa. & Las solicitudes simultáneas comparten una única ejecución. \\
+  Concurrencia & Renovaciones simultáneas de una credencial OAuth2 fallaban. & Esperan el resultado de la renovación en curso. \\
+  Punta a punta & Un cambio en la configuración de una tarjeta no llegaba a los demás miembros. & Al guardar, se notifica a los clientes conectados. \\
+  Seguridad & En Docker, el límite de intentos por dirección podía evadirse falsificando un encabezado. & Solo se acepta la dirección informada por un proxy de confianza. \\
+  Seguridad & El filtro de direcciones internas no contemplaba algunos rangos especiales. & Se agregaron los rangos faltantes. \\
+  Rendimiento & En Docker, el proxy inverso cortaba las conexiones WebSocket al llegar a unas 250. & Se amplió su configuración; luego se alcanzaron 10.000. \\
+  Funcionalidad & Un hilo hacia una tarjeta inexistente se rechazaba con un error interno. & Responde que la tarjeta no existe. \\
+\end{longtable}
+\endgroup
 
 \section{Rendimiento y capacidad}
 \subsection{Mediciones realizadas}
@@ -155,18 +275,127 @@ Para verificar el RNF-01 se midió el tiempo entre el movimiento de una tarjeta 
   \label{tab:rendimiento}
 \end{table}
 
-El aviso de un cambio llega muy por debajo de los 5 segundos que fija el RNF-01. En producción, la primera solicitud después de un período sin uso es más lenta, porque la plataforma debe iniciar la función: en esa situación se observó un p95 cercano a 500 ms. Al acercarse a las 10.000 conexiones, establecer una nueva conexión demoró hasta 5,9 segundos (p95), porque cada una consulta al backend los permisos del usuario.
+El aviso de un cambio llega muy por debajo de los 2 segundos que fija el RNF-01. En producción, la primera solicitud después de un período sin uso es más lenta, porque la plataforma debe iniciar la función: en esa situación se observó un p95 cercano a 500 ms. Al acercarse a las 10.000 conexiones, establecer una nueva conexión demoró hasta 5,9 segundos (p95), porque cada una consulta al backend los permisos del usuario.
 
 Estas mediciones tienen límites: cada una se realizó una sola vez y desde una única máquina, por lo que deben leerse como órdenes de magnitud.
 
 \subsection{Capacidad estimada}
+\label{sec:capacidad}
 La capacidad máxima en producción no se midió. Vercel solo permite pruebas de carga en el plan Enterprise y con coordinación previa, y advierte que realizarlas sin aviso probablemente incumpla su política de uso \cite{vercel_load_testing}. Por este motivo, la capacidad se estima a partir de los límites publicados por los proveedores y de los supuestos de consumo del Capítulo~\ref{chap:monetizacion}.
 
 Según esos supuestos, un usuario concurrente con un tablero de 10 tarjetas genera unas 0,038 solicitudes por segundo y unas 0,084 operaciones por segundo en MongoDB. El cómputo en Vercel escala según la demanda \cite{vercel_limits}, de modo que el primer límite es la base de datos. Con el nivel Flex de MongoDB Atlas, que admite 500 operaciones por segundo \cite{atlas_flex_limits}, el sistema soportaría en teoría unos 5.900 usuarios concurrentes ($500 / 0{,}084$), o cerca de 3.000 si se reserva la mitad de la capacidad para picos. Redis no actúa como límite antes: el plan de 250~MB admite 1.000 operaciones por segundo \cite{redis_essentials}, equivalentes a unos 26.000 usuarios concurrentes.
 
 Esta cifra es una estimación y no una capacidad comprobada. No contempla las escrituras ni el aumento de la latencia bajo carga, y debe validarse con una prueba de carga antes de operar a esa escala.
 
-\section{MVP en producción y vistas de la interfaz}
+\section{Disponibilidad y comportamiento ante fallas}
+\label{sec:disponibilidad}
+Desde el 21 de noviembre de 2026, un servicio de monitoreo externo (UptimeRobot) consulta cada cinco minutos el estado de la aplicación en producción. La consulta se realiza a un endpoint que verifica la conexión con MongoDB y con Redis, y que responde con error cuando MongoDB no está disponible, ya que sin ella la aplicación no puede usarse. La Figura~\ref{fig:uptime} muestra el resultado al 9 de diciembre: 18 días de funcionamiento continuo, con una disponibilidad del 100~\% y sin incidentes. El porcentaje de los últimos 30 días que informa la herramienta corresponde a ese período, ya que el monitoreo no existía antes. El plazo es insuficiente para asegurar un nivel de disponibilidad anual, que además depende de los proveedores utilizados.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figuras/uptime-corcheria.png}
+  \caption{Disponibilidad de la aplicación en producción al 9 de diciembre de 2026, según UptimeRobot}
+  \label{fig:uptime}
+\end{figure}
+
+Para evaluar la segunda parte del RNF-07 se detuvo cada componente en un entorno local, con un tablero abierto en el navegador, y se registró qué podía seguir haciendo el usuario. La Tabla~\ref{tab:pruebas_falla} presenta lo observado.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.50\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth}}
+  \toprule
+  \textbf{Falla provocada} & \textbf{Comportamiento observado} & \textbf{Recuperación} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Falla provocada} & \textbf{Comportamiento observado} & \textbf{Recuperación} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Comportamiento del sistema ante fallas}
+  \label{tab:pruebas_falla}
+  \endlastfoot
+  Servicio de tiempo real detenido & El tablero se abre y los cambios se guardan, sin actualizaciones en vivo. & Los cambios en vivo vuelven en 4,6 s, sin recargar la página. \\
+  Fuente externa de una tarjeta caída & La tarjeta afectada indica qué revisar o conserva su último dato. Las demás siguen funcionando. & En la siguiente actualización. \\
+  Redis detenido & El tablero se abre, las tarjetas se mueven y los cambios en vivo siguen llegando. Las tarjetas demoran unos 5 s más en responder. No es posible iniciar sesión ni crear tarjetas. & Automática, en 2,6 s. \\
+  MongoDB detenido & La aplicación no está disponible, y el monitoreo lo informa con un error 503. & Automática, en 2,7 s; los cambios en vivo vuelven sin recargar. \\
+  Backend reiniciado & Interrupción de menos de un segundo. El usuario conserva su sesión. & Automática, en 0,3 s. \\
+\end{longtable}
+\endgroup
+
+Ninguna de las fallas requirió intervención manual para recuperarse. La caída del tiempo real o de una fuente externa no impide usar el tablero, como exige el RNF-07. La caída de Redis, en cambio, deja sin acceso a quien todavía no inició sesión, por lo que se incluye entre las limitaciones del proyecto.
+
+\section{Matriz de trazabilidad}
+\label{sec:trazabilidad}
+Las Tablas~\ref{tab:trazabilidad_rf} y \ref{tab:trazabilidad_rnf} vinculan cada requisito con los módulos que lo implementan, las pruebas que lo verifican y su estado. Los requisitos marcados como redefinidos cumplen con su definición actual, y los cambios respecto de la inicial se explican en la Sección~\ref{sec:cambios_alcance}. Los casos CP y SEC se detallan en la Tabla~\ref{tab:resultados_casos}.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.08\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.39\textwidth} >{\raggedright\arraybackslash}p{0.15\textwidth}}
+  \toprule
+  \textbf{ID} & \textbf{Módulos} & \textbf{Casos y pruebas} & \textbf{Estado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Módulos} & \textbf{Casos y pruebas} & \textbf{Estado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Trazabilidad de los requisitos funcionales}
+  \label{tab:trazabilidad_rf}
+  \endlastfoot
+  RF-01 & \path{services/auth}, \path{ports/mail} & \path{auth.spec.ts}\newline \path{password-reset.spec.ts} & Implementado \\
+  RF-02 & \path{ports/oidc}, \path{services/auth} & \path{google.spec.ts}\newline \path{TestEndToEnd_GoogleSignIn} & Redefinido \\
+  RF-03 & \path{services/auth} & \path{auth.spec.ts}\newline \path{TestLogout_RevokesTheFamily} & Implementado \\
+  RF-04 & \path{services/boards} & CP-01\newline \path{card-detail.spec.ts}\newline \path{starters.spec.ts} & Implementado \\
+  RF-05 & \path{services/postits} & CP-02\newline \path{duplicate.spec.ts}\newline \path{card-detail.spec.ts} & Implementado \\
+  RF-06 & \path{services/boards} & CP-03, CP-04, CP-05\newline \path{styles.spec.ts} & Implementado \\
+  RF-07 & \path{services/wellknowns}, \path{ports/executer} & CP-06, CP-07\newline \path{catalog-search.spec.ts}\newline \path{dates.spec.ts} & Implementado \\
+  RF-08 & \path{services/postits}, \path{ports/executer} & CP-08, CP-09\newline \path{preview.spec.ts}\newline \path{curl.spec.ts} & Implementado \\
+  RF-09 & \path{services/postits}, \path{ports/redis} & CP-10\newline \path{postit-results.spec.ts}\newline \path{card-detail.spec.ts} & Implementado \\
+  RF-10 & \path{mcp}, \path{services/tokens} & SEC-09\newline \path{mcp/test/e2e.test.ts} & Redefinido \\
+  RF-11 & \path{mcp} & \path{mcp/test/e2e.test.ts} & Redefinido \\
+  RF-12 & \path{services/postits} & \path{styles.spec.ts}\newline \path{TestStylePostIt_StylesTheCardOnItsBoard} & Implementado \\
+  RF-13 & \path{services/boards}, \path{services/access} & SEC-03, SEC-05\newline \path{sharing.spec.ts} & Redefinido \\
+  RF-14 & \path{services/secrets} & SEC-01, SEC-02, SEC-06, SEC-12\newline \path{oauth2.spec.ts} & Implementado \\
+  RF-15 & \path{realtime} & SEC-08\newline \path{collaboration.spec.ts} & Implementado \\
+  RF-16 & \path{services/orgs}, \path{services/access} & \path{organizations.spec.ts}\newline \path{TestEndToEnd_OrgBoardsAndGroups} & Implementado \\
+  RF-17 & \path{services/billing}, \path{services/entitlements} & \path{TestEndToEnd_PlansLimitsAndMercadoPagoWebhook} & Implementado; cobro probado con un proveedor simulado \\
+  RF-18 & \path{services/postittemplates} & \path{templates.spec.ts}\newline \path{save-as-type.spec.ts} & Implementado \\
+  RF-19 & \path{services/wellknowns} & \path{TestMongo_WellKnownsSeedAndTombstones} & Implementado mediante la API \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.09\textwidth} >{\raggedright\arraybackslash}p{0.63\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth}}
+  \toprule
+  \textbf{ID} & \textbf{Evidencia y resultado} & \textbf{Estado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Evidencia y resultado} & \textbf{Estado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Trazabilidad de los requisitos no funcionales}
+  \label{tab:trazabilidad_rnf}
+  \endlastfoot
+  RNF-01 & En producción, el 95~\% de los cambios llegó en 114~ms o menos con 25 clientes (Tabla~\ref{tab:rendimiento}). & Cumplido \\
+  RNF-02 & Casos SEC-01 y SEC-02: la base solo guarda el valor cifrado, y este no aparece en la interfaz ni en las respuestas. & Cumplido \\
+  RNF-03 & Requiere los resultados de las sesiones con usuarios. & Pendiente de medición \\
+  RNF-04 & Una integración se define con datos y se incorpora mediante la API o desde la interfaz. En producción se agregaron 11 tipos de tarjeta sin desplegar código. & Cumplido \\
+  RNF-05 & Las 45 pruebas de punta a punta se ejecutan en Chromium. En WebKit se superaron las 42 que no requieren el proveedor de identidad simulado, y en Firefox 41 de ellas; la restante emula un teléfono, algo que la herramienta no permite en ese navegador. & Cumplido \\
+  RNF-06 & Un cliente que se comunica mediante el protocolo estándar ejecuta las herramientas contra el sistema completo (\path{mcp/test/e2e.test.ts}). El servidor se utilizó además desde Claude Code sin adaptaciones. & Cumplido \\
+  RNF-07 & Disponibilidad del 100~\% en 18 días (Figura~\ref{fig:uptime}) y continuidad ante las fallas de la Tabla~\ref{tab:pruebas_falla}. & Cumplido en el período medido \\
+  RNF-08 & Los 553 textos de la interfaz existen en ambos idiomas, lo que se controla con una prueba (\path{messages.spec.ts}). El backend no inicia si falta una plantilla de correo en algún idioma. & Cumplido \\
+\end{longtable}
+\endgroup
+
+\section{Aplicación en producción y vistas de la interfaz}
 El desarrollo se encuentra actualmente en producción, disponible desde la url del sitio web. Se compró un dominio para la entrega final, con el objeto de hacer más fácil de recordar el nombre del producto y la url.
 
 \begin{itemize}

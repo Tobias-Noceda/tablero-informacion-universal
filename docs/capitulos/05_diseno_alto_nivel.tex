@@ -35,7 +35,7 @@ La Figura~\ref{fig:arq_vercel} representa el despliegue en Vercel, en el cual ca
   \label{fig:arq_vercel}
 \end{figure}
 
-Para el desarrollo local, se utiliza un conjunto de contenedores orquestados con Docker Compose \cite{docker_compose_docs}. Esta separación permite escalar de forma horizontal los componentes que lo requieran (típicamente el backend y el motor de actualización) sin afectar al resto, y simplifica el reemplazo de cualquier pieza individual a medida que el producto evoluciona. La Figura~\ref{fig:arq_docker} representa esta topología de despliegue. El contenedor application load balancer, que ejecuta un servidor Nginx \cite{nginx_docs}, actúa como proxy inverso y cumple la misma función que las reglas de reescritura de Vercel, centralizando el acceso a los distintos servicios. Es el único contenedor que expone un puerto al exterior (80), mientras que MongoDB y Redis permanecen accesibles únicamente desde las redes internas de Docker. MongoDB se configura como un replica set de un único nodo para habilitar el uso de Change Streams.
+El sistema puede desplegarse también como un conjunto de contenedores orquestados con Docker Compose \cite{docker_compose_docs}, que se utiliza para el desarrollo local y las pruebas de punta a punta. Esta separación simplifica el reemplazo de cualquier pieza individual a medida que el producto evoluciona, y está pensada para poder escalar de forma horizontal los componentes que lo requieran (típicamente el backend y el servicio de tiempo real), aunque ese escalamiento no se probó. La Figura~\ref{fig:arq_docker} representa esta topología de despliegue. El contenedor application load balancer, que ejecuta un servidor Nginx \cite{nginx_docs}, actúa como proxy inverso y cumple la misma función que las reglas de reescritura de Vercel, centralizando el acceso a los distintos servicios. Es el único contenedor que expone un puerto al exterior (80), mientras que MongoDB y Redis permanecen accesibles únicamente desde las redes internas de Docker. MongoDB se configura como un replica set de un único nodo para habilitar el uso de Change Streams.
 
 \begin{figure}[H]
   \centering
@@ -46,19 +46,70 @@ Para el desarrollo local, se utiliza un conjunto de contenedores orquestados con
 
 El análisis de costos y del mercado, que contempla el escalamiento del producto a medida que aumenta la adopción del mismo, con el objeto de predecir las necesidades del sistema y los requisitos técnicos de migrar el despliegue según sea rentable, se desarrolla en el Capítulo~\ref{chap:monetizacion}.
 
-La Figura~\ref{fig:arq_aws} es una propuesta de arquitectura de despliegue del sistema sobre AWS, que no se encuentra implementada y se plantea como posible evolución del despliegue actual en Vercel. En ella, el tráfico de los usuarios ingresa a través de Route 53 y CloudFront, con Cognito resolviendo la autenticación y WAF la protección perimetral. El frontend estático se sirve desde S3, mientras que la lógica de aplicación se concentra en funciones Lambda que orquestan el acceso a la base de datos, el caché y el motor de integraciones. Esta topología materializa la separación de responsabilidades descrita en la sección anterior y permite escalar de forma independiente cada componente.
+La Figura~\ref{fig:arq_aws} es una propuesta de arquitectura de despliegue del sistema sobre AWS, que no se encuentra implementada y se plantea como posible evolución del despliegue actual en Vercel. Es la misma alternativa cuyos costos se analizan en la Sección~\ref{sec:migracion_aws}. En ella, un Application Load Balancer recibe el tráfico y lo distribuye según el prefijo de la ruta, en el lugar del contenedor de Nginx, y cada servicio se ejecuta como una tarea de ECS Fargate a partir de las imágenes de Docker existentes. MongoDB Atlas y Redis Cloud se conservan, y el envío de correos pasa a SES.
+
+Se eligió Fargate y no funciones Lambda porque el servicio de tiempo real mantiene conexiones WebSocket y un change stream abiertos en forma permanente, algo que no se ajusta a funciones de corta duración, y porque permite reutilizar los contenedores sin modificar el código. La autenticación sigue a cargo del backend, por lo que no requiere un servicio de identidad como Cognito.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\textwidth]{figuras/fig08.png}
-  \caption{Diagrama de arquitectura en AWS}
+  \includegraphics[width=0.66\textwidth]{figuras/fig08.png}
+  \caption{Arquitectura propuesta en AWS, no implementada}
   \label{fig:arq_aws}
 \end{figure}
+
+\section{Decisiones de arquitectura}
+\label{sec:decisiones}
+La Tabla~\ref{tab:decisiones} resume las decisiones que más condicionan al sistema, las alternativas que se consideraron, el motivo de la elección y el costo que implica cada una.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.35}
+\rowcolors{2}{gray!7}{white}
+\begin{longtable}{
+  >{\bfseries\raggedright\arraybackslash}p{\dimexpr 0.17\textwidth - 2\tabcolsep\relax}
+  >{\raggedright\arraybackslash}p{\dimexpr 0.21\textwidth - 2\tabcolsep\relax}
+  >{\raggedright\arraybackslash}p{\dimexpr 0.33\textwidth - 2\tabcolsep\relax}
+  >{\raggedright\arraybackslash}p{\dimexpr 0.29\textwidth - 2\tabcolsep\relax}
+}
+  \toprule
+  \rowcolor{gray!18}
+  \textbf{Decisión} & \textbf{Alternativas} & \textbf{Motivo} & \textbf{Costo o consecuencia} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \rowcolor{gray!18}
+  \textbf{Decisión} & \textbf{Alternativas} & \textbf{Motivo} & \textbf{Costo o consecuencia} \\
+  \midrule
+  \endhead
+  \midrule
+  \rowcolor{white}
+  \multicolumn{4}{r}{\textit{\scriptsize Continúa en la página siguiente...}} \\
+  \endfoot
+  \bottomrule
+  \caption{Decisiones de arquitectura, alternativas y consecuencias}
+  \label{tab:decisiones}
+  \endlastfoot
+  MongoDB como base principal & PostgreSQL con columnas JSONB. & Cada tarjeta tiene una estructura distinta según su fuente, y un tablero se lee siempre completo. Sus change streams evitan sumar un sistema de mensajería. & No hay claves foráneas: la consistencia entre colecciones queda a cargo del backend. \\
+  Redis para caché y sesiones & Caché en la memoria del proceso; colección de MongoDB con índice TTL. & En Vercel cada instancia tiene su propia memoria, por lo que un caché local no se comparte. Redis ofrece vencimiento por clave y operaciones atómicas para los límites de uso. & Es un servicio más del que depende el sistema: si no responde, el inicio de sesión falla (Tabla~\ref{tab:pruebas_falla}). \\
+  Change streams para detectar cambios & Publicar eventos desde el backend con Redis Pub/Sub; consultas periódicas; servicios como Pusher. & Todo cambio guardado se notifica, sin que cada operación deba acordarse de publicarlo. Las consultas periódicas agregan demora y carga. & Exige un conjunto de réplicas, incluso en desarrollo, y cada aviso hace que el cliente vuelva a leer el tablero. \\
+  WebRTC para los cursores & Enviar los cursores por el servicio de tiempo real. & Los cursores generan muchos mensajes que no se guardan. Al viajar entre navegadores no cargan al servidor. & Depende de un servidor externo para iniciar la conexión, y cada navegador se conecta con todos los demás, lo que no escala a grupos grandes. Si falla, solo se pierden los cursores. \\
+  Servicio de tiempo real separado & Manejar los WebSockets dentro del backend. & Las conexiones son persistentes, mientras que la API no conserva estado. Separarlos permite que una caída del tiempo real no afecte al tablero. & Un servicio más para desplegar, y una consulta al backend por cada conexión para verificar permisos. \\
+  Despliegue serverless en Vercel & Contenedores en AWS desde el inicio. & Sin costo fijo ni operación de servidores, con un entorno de prueba por cada cambio. Es la opción más económica hasta unos 500.000 usuarios (Capítulo~\ref{chap:monetizacion}). & Demora en el primer pedido tras un período sin uso, y límites de conexiones por instancia. \\
+  Servidor MCP separado, sobre la API REST & Incorporar el protocolo MCP dentro del backend. & Reutiliza las reglas de autorización existentes, y los cambios del protocolo no afectan al backend. & Cada operación del agente suma un pedido HTTP interno. \\
+  Autenticación propia & Auth0, Clerk o Cognito. & Evita un costo por usuario y la dependencia de un proveedor, y funciona igual en Docker y en Vercel. & El equipo asume la responsabilidad de seguridad, por lo que se dedicó una parte importante de las pruebas a esta área. \\
+\end{longtable}
+\endgroup
+
+\subsection{Ediciones simultáneas}
+Cuando dos personas modifican un tablero al mismo tiempo, el sistema aplica la política de última escritura: prevalece el último cambio recibido. Cada operación modifica únicamente los campos que cambian, en una sola actualización de MongoDB, por lo que dos personas que editan tarjetas distintas no se pisan. Si ambas mueven la misma tarjeta, queda en una de las dos posiciones y todos los miembros ven la misma.
+
+Se consideró utilizar estructuras de datos replicadas sin conflictos (CRDT), habituales en los editores de texto colaborativos. Se descartaron porque resuelven la fusión de ediciones sobre un mismo contenido, mientras que en un tablero los cambios son valores independientes, como una posición o un color, para los que conservar el último es un resultado aceptable. La consecuencia es que, si dos personas editan a la vez la configuración de una misma tarjeta, el cambio de la primera puede perderse sin aviso. Las pruebas de este comportamiento se presentan en la Sección~\ref{sec:pruebas_concurrencia}.
 
 \section{Flujos de información}
 A continuación se describen los principales flujos de información que atraviesan los servicios del sistema, representados mediante diagramas de secuencia.
 
-\subsection{Inicio y la Renovación de Sesión}
+\subsection{Inicio y renovación de sesión}
 La Figura~\ref{fig:seq_sesion} describe el proceso de autenticación y renovación de sesiones. Durante el inicio de sesión, el backend aplica límites de intentos tanto por dirección IP como por cuenta y verifica la contraseña proporcionada mediante Argon2id \cite{rfc9106}. Si la autenticación es exitosa, el backend entrega un token de acceso con una vigencia de 15 minutos y genera un token de refresco, que almacena en Redis y envía al frontend mediante una cookie HttpOnly.
 
 El frontend conserva el token de acceso únicamente en memoria y lo utiliza para autenticar las solicitudes posteriores. Cuando recibe una respuesta HTTP 401, intenta renovar la sesión una única vez, enviando la cookie de refresco al backend. Si la renovación es exitosa, el frontend recibe un nuevo token de acceso y luego reintenta la solicitud original.
@@ -86,7 +137,7 @@ Finalmente, el resultado se almacena en Redis durante la cantidad de segundos in
   \label{fig:seq_ejecucion}
 \end{figure}
 
-\subsection{Edición Colaborativa en Tiempo Real}
+\subsection{Edición colaborativa en tiempo real}
 El mecanismo de edición colaborativa en tiempo real se diagramó en la Figura~\ref{fig:seq_realtime} y se desarrolla a través de dos canales de comunicación independientes.
 
 Cuando un usuario abre un tablero, el frontend establece una conexión con el servicio de tiempo real y le proporciona su token de acceso. El servicio de tiempo real utiliza ese token para consultar al backend y verificar los permisos del usuario sobre el tablero. Una vez autorizada la conexión, registra la presencia del usuario en Redis y le envía la lista de participantes conectados. A partir de esta información, los navegadores establecen conexiones WebRTC entre sí, mediante las cuales comparten cursores y movimientos de arrastre directamente, sin que estos datos deban pasar por el servidor.
@@ -105,9 +156,9 @@ Finalmente, un minuto antes del vencimiento del token de acceso, el servicio de 
 \subsection{Uso de servidor MCP}
 La Figura~\ref{fig:seq_mcp} esquematiza la interacción de un agente de inteligencia artificial con el sistema a través del servidor MCP. En primer lugar, el desarrollador genera desde su perfil un token personal (con el prefijo \texttt{tiu\_pat\_}), cuyo vencimiento puede configurarse en 7, 15 o 30 días, cada usuario puede tener hasta diez tokens activos, los cuales nunca se renueva. Por motivos de seguridad, el backend almacena únicamente el hash SHA-256 del token, sin conservar su valor original. El acceso por token es una funcionalidad de los planes pagos.
 
-Para interactuar con el sistema, el agente de IA proporciona el token personal al servidor MCP, que expone las herramientas disponibles y traduce cada invocación en una o más llamadas a la API REST del backend, reenviando el token sin almacenarlo. El servidor presenta cada tablero como un grafo de conocimiento personal, cada tarjeta como una memoria y cada hilo como una asociación entre memorias. Las herramientas permiten listar, crear y eliminar tableros (\texttt{list\_pkgs}, \texttt{create\_pkg} y \texttt{delete\_pkg}), listar las memorias de un tablero (\texttt{memories}), guardar una memoria de texto (\texttt{consolidate}), modificarla (\texttt{reconsolidate}) y eliminarla (\texttt{forget}), y vincular memorias o desvincularlas (\texttt{associate} y \texttt{dissociate}), nombrando la relación y su dirección. La herramienta \texttt{perceive} guarda una memoria viva: una tarjeta personalizada que consulta una API o una página web mediante \texttt{GET} o \texttt{POST} y se actualiza periódicamente. Las credenciales nunca pasan por el agente, que las referencia como \texttt{\$NOMBRE} para que el backend las resuelva desde la bóveda del tablero. Finalmente, \texttt{retrieve} recupera una memoria con sus datos actualizados, cómo se obtienen si es una memoria viva y las memorias relacionadas, indicando la dirección y la etiqueta de cada relación.
+Para interactuar con el sistema, el agente de IA proporciona el token personal al servidor MCP, que expone las herramientas disponibles y traduce cada invocación en una o más llamadas a la API REST del backend, reenviando el token sin almacenarlo. El servidor presenta cada tablero como un grafo de conocimiento personal, cada tarjeta como una memoria y cada hilo como una asociación entre memorias. Las herramientas permiten listar, crear y eliminar tableros (\texttt{list\_pkgs}, \texttt{create\_pkg} y \texttt{delete\_pkg}), listar las memorias de un tablero (\texttt{memories}), guardar una memoria de texto (\texttt{consolidate}), modificarla (\texttt{reconsolidate}) y eliminarla (\texttt{forget}), y vincular memorias o desvincularlas (\texttt{associate} y \texttt{dissociate}), nombrando la relación y su dirección. La herramienta \texttt{perceive} guarda una memoria viva: una tarjeta personalizada que consulta una API o una página web mediante \texttt{GET} o \texttt{POST} y se actualiza periódicamente. Las credenciales nunca pasan por el agente, que las referencia como \texttt{\$NOMBRE} para que el backend las resuelva desde la bóveda del tablero. Por su parte, \texttt{retrieve} recupera una memoria con sus datos actualizados, cómo se obtienen si es una memoria viva y las memorias relacionadas, indicando la dirección y la etiqueta de cada relación. Finalmente, cuatro herramientas permiten preparar tipos de tarjeta para el usuario: probar un pedido sin guardarlo (\texttt{try\_request}), y crear, listar y eliminar tipos (\texttt{create\_card\_type}, \texttt{list\_card\_types} y \texttt{delete\_card\_type}). De este modo, el agente define el pedido y la persona solo elige su credencial.
 
-El backend autentica las solicitudes mediante el token personal y las restringe a una lista explícita de rutas: la lectura de tableros, tarjetas, organizaciones, el perfil y el catálogo de integraciones, y la creación, edición y eliminación de tableros, tarjetas e hilos. Cualquier otra ruta, como la gestión de secretos, el uso compartido, los tokens o la facturación, responde 403. Además, aplica los roles que el usuario posee sobre cada tablero, de modo que el agente no puede realizar operaciones que excedan los permisos de su propietario.
+El backend autentica las solicitudes mediante el token personal y las restringe a una lista explícita de rutas: la lectura de tableros, tarjetas, organizaciones, el perfil y el catálogo de integraciones, la creación, edición y eliminación de tableros, tarjetas e hilos, la prueba de un pedido, y la gestión de los tipos de tarjeta del usuario o de un tablero. Cualquier otra ruta, como la gestión de secretos, el uso compartido, los tokens o la facturación, responde 403. Además, aplica los roles que el usuario posee sobre cada tablero, de modo que el agente no puede realizar operaciones que excedan los permisos de su propietario.
 
 \begin{figure}[H]
   \centering
@@ -132,7 +183,7 @@ Al recibir el código, el backend verifica que el usuario que intenta completar 
 A continuación se detallan las colecciones principales de MongoDB. Para cada campo se especifica su tipo físico BSON, si se encuentra indexado y una breve descripción de su propósito, indicando cuando corresponde si se trata de una referencia a otra colección o de un objeto embebido.
 
 \subsection{Colección: boards}
-La siguiente colección almacena la metadata del tablero, sus miembros con el rol de cada uno, las relaciones visuales entre elementos (strands) y una lista optimizada de los post-its activos.
+La siguiente colección almacena la metadata del tablero, sus miembros con el rol de cada uno, los hilos entre tarjetas (\texttt{strands}) y una lista optimizada de los post-its activos.
 
 \begin{tablacoleccion}{Colección \texttt{boards} MongoDB}{tab:col_boards}
   \_id & binData (UUID) & Sí (Primary) & Identificador único del tablero. \\
@@ -336,7 +387,7 @@ La siguiente colección registra las suscripciones de los planes pagos. Cada doc
 
 \section{Modelo de dominio}
 
-\subsection{Vista General}
+\subsection{Vista general}
 A continuación se presenta una vista general del modelo de dominio, en la cual las entidades se agrupan por color en cuatro áreas: tableros y tarjetas, identidad, bóveda de secretos y planes. Las líneas punteadas indican relaciones opcionales. El usuario es la entidad hacia la que confluyen las demás: es dueño o miembro de tableros y grupos, integra organizaciones, es la identidad con la que se ejecuta cada tarjeta y a quién representa cada token personal.
 
 \begin{figure}[H]
@@ -346,7 +397,7 @@ A continuación se presenta una vista general del modelo de dominio, en la cual 
   \label{fig:modelo_dominio_general}
 \end{figure}
 
-\subsection{Tableros y Tarjetas}
+\subsection{Tableros y tarjetas}
 La Figura~\ref{fig:modelo_tableros_tarjetas} a continuación detalla el área de tableros, en la cual el tablero embebe a sus miembros con su rol, la posición de cada tarjeta en el lienzo (\texttt{BoardPostIt}) y los hilos que las unen (\texttt{Strand}) con su etiqueta, flechas, grosor y color opcionales, mientras que la configuración de cada tarjeta se guarda en la colección \texttt{postit} con el mismo identificador. Esta separación hace que mover una tarjeta o dibujar un hilo modifique solo el documento del tablero, que es el que observa el servicio de tiempo real.
 
 \begin{figure}[H]
@@ -356,7 +407,7 @@ La Figura~\ref{fig:modelo_tableros_tarjetas} a continuación detalla el área de
   \label{fig:modelo_tableros_tarjetas}
 \end{figure}
 
-\subsection{Identidad y Organizaciones}
+\subsection{Identidad y organizaciones}
 El área de identidad se detalla en la Figura~\ref{fig:modelo_identidad}, en la cual cada usuario tiene una o más identidades (contraseña con hash argon2id o cuenta de Google) y puede crear tokens personales, de los que solo se guarda el hash. Las organizaciones listan a sus miembros con rol de administrador o miembro, y los grupos tienen un dueño, una lista de miembros y pueden pertenecer a una organización.
 
 \begin{figure}[H]
@@ -387,7 +438,7 @@ Por último, cada usuario tiene un plan (\texttt{free}, \texttt{pro} o \texttt{m
 \end{figure}
 
 \section{Descripción de sistemas, servicios y plataformas}
-A continuación se describe cada componente del sistema, su stack tecnológico, su responsabilidad y la justificación de la elección. Los componentes marcados como planificados forman parte del alcance del proyecto pero no están implementados en el incremento actual.
+A continuación se describe cada componente del sistema, su stack tecnológico, su responsabilidad y la justificación de la elección. Todos ellos se encuentran implementados.
 
 \begingroup
 \footnotesize
@@ -418,9 +469,9 @@ A continuación se describe cada componente del sistema, su stack tecnológico, 
   \caption{Descripción de componente, la tecnología y la justificación}
   \label{tab:componentes_stack}
   \endlastfoot
-  Frontend (SPA) & SvelteKit 2.63 + Svelte 5.56 \cite{svelte_docs}, TailwindCSS 4.3 \cite{tailwind_docs}, TypeScript 6.0 \cite{typescript_docs}, Vite 8.0 \cite{vite_docs}, XyFlow 1.6 \cite{xyflow_docs} & Renderizado del tablero tipo lienzo, manipulación de tarjetas e hilos, edición de configuración y polling de datos a través de la API. & Bundle final pequeño y SSR/SSG opcional, ideal para una interfaz altamente interactiva. Svelte 5 (runes) simplifica el estado reactivo del canvas. \\
+  Frontend (SPA) & SvelteKit 2.63 + Svelte 5.56 \cite{svelte_docs}, TailwindCSS 4.3 \cite{tailwind_docs}, TypeScript 6.0 \cite{typescript_docs}, Vite 8.0 \cite{vite_docs}, XyFlow 1.6 \cite{xyflow_docs} & Renderizado del tablero tipo lienzo, manipulación de tarjetas e hilos, edición de configuración y polling de datos a través de la API. & Bundle final pequeño, adecuado para una interfaz altamente interactiva, e integración con XyFlow para el lienzo. Svelte 5 (runes) simplifica el estado reactivo del canvas. \\
   API REST (Backend) & Go 1.27.1 + Gin 1.12 \cite{gin_docs} & Exponer los endpoints bajo \texttt{/api/v1} (auth, users, tokens, boards, post-its, well-knowns, postit-templates, groups, orgs, secrets, billing, system); orquestar autenticación, autorización, persistencia, caché y ejecución de integraciones. & Go aporta concurrencia sencilla (goroutines), tipado estático y binarios pequeños para Docker. Gin se eligió por madurez, middleware y bajo overhead. \\
-  Motor de integraciones (Executer) & Go + \texttt{net/http} + \texttt{itchyny/gojq} 0.12 \cite{gojq_docs} + \texttt{PuerkitoBio/goquery} 1.12 \cite{goquery_docs} & Resolver parámetros, ejecutar la petición HTTP, parsear el JSON o HTML y aplicar una expresión jq o jquery para extraer el subconjunto que la tarjeta muestra. & \texttt{gojq} y \texttt{goquery} permiten describir la proyección de datos con sintaxis declarativa estándar, evitando código ad-hoc por integración. Corre con límites (10s y 2MB por petición, hasta 3 redirecciones, 250ms por query). \\
+  Motor de integraciones (Executer) & Go + \texttt{net/http} + \texttt{itchyny/gojq} 0.12 \cite{gojq_docs} + \texttt{PuerkitoBio/goquery} 1.12 \cite{goquery_docs} & Resolver parámetros, ejecutar la petición HTTP, parsear el JSON o HTML y aplicar una expresión jq o jquery para extraer el subconjunto que la tarjeta muestra. & \texttt{gojq} y \texttt{goquery} permiten describir la proyección de datos con sintaxis declarativa estándar, evitando código ad-hoc por integración. Corre con límites (10s y 2MB por petición, hasta 2 redirecciones, 250ms por query). \\
   Base de datos principal & MongoDB 8 \cite{mongodb_docs}, replica set de un nodo & Persistencia de usuarios, tableros, tarjetas, hilos, organizaciones, grupos, la bóveda de secretos y sus claves, tokens personales, el catálogo de integraciones, las plantillas de tarjeta y las suscripciones (11 colecciones, Tabla~\ref{tab:col_boards} y siguientes). & El dominio es naturalmente documental: cada post-it tiene un esquema variable según su integración. Un store relacional implicaría JOINs y normalizaciones sin valor agregado. \\
   Caché de resultados & Redis 7.4 \cite{redis_docs} & Cachear el último resultado de cada post-it, almacenar las sesiones de refresco, los límites de tasa, los locks distribuidos, los handshakes OAuth2 y la presencia por tablero. & TTL nativo por clave que mapea al modelo de tarjeta con su propio refresh rate. Sus operaciones atómicas sirven además para los límites de tasa, los locks distribuidos y la presencia por tablero. \\
   Reverse proxy / ALB & Nginx \cite{nginx_docs} (\texttt{stable-alpine}) & Terminación HTTP en el puerto 80; ruteo de \texttt{/api/*} al backend, de \texttt{/ws/*} al servicio de tiempo real, de \texttt{/mcp} al servidor MCP y del resto al frontend. & Un único entrypoint público que simplifica CORS al servir front y back desde el mismo origen. \\
@@ -428,7 +479,7 @@ A continuación se describe cada componente del sistema, su stack tecnológico, 
   Correo transaccional & Resend \cite{resend_docs} (\texttt{resend-go} 4.8) + plantillas embebidas & Enviar los correos de verificación de cuenta y recuperación de contraseña en el idioma del destinatario. & API simple y de bajo costo; sin clave configurada los correos se vuelcan al log, lo que simplifica el desarrollo local. \\
   Bóveda de secretos & Go: AES-256-GCM \cite{nist_gcm} con envelope encryption & Almacenar credenciales por ámbito (tablero, miembro, usuario, grupo, sistema), resolverlas al ejecutar una tarjeta y gestionar conexiones OAuth2. & El cifrado por sobre (una clave de datos por ámbito envuelta por una clave maestra versionada) permite rotar claves sin recifrar todos los valores. \\
   Planes y facturación & Go + SDK oficial de Mercado Pago (\texttt{mercadopago/sdk-go} 1.14) \cite{mercadopago_docs} & Definir los límites de cada plan, decidir quién paga cada recurso, rechazar con 402 las creaciones que excedan el plan y cobrar las suscripciones mensuales, sincronizándolas mediante webhooks. & Una única tabla de límites en el código evita reglas dispersas. Si no hay credenciales configuradas, la facturación se apaga sin afectar el resto del sistema. \\
-  Conector MCP & Servidor MCP en Node.js 24 con \texttt{xmcp} 1.7, que consume la API REST del backend & Exponer tableros y tarjetas a clientes MCP (Claude Desktop, IDEs) para RF-10 y la fase final del cronograma mediante 11 herramientas que presentan cada tablero como un grafo de memorias del agente. & Reutiliza la API REST ya validada y sus reglas de autorización; el servidor MCP es una segunda fachada sobre los mismos casos de uso y no almacena datos propios. Requiere un plan pago (\texttt{api\_access}). \\
+  Conector MCP & Servidor MCP en Node.js 24 con \texttt{xmcp} 1.7, que consume la API REST del backend & Exponer tableros y tarjetas a clientes MCP (Claude Desktop, IDEs) para RF-10 y la fase final del cronograma mediante 15 herramientas que presentan cada tablero como un grafo de memorias del agente. & Reutiliza la API REST ya validada y sus reglas de autorización; el servidor MCP es una segunda fachada sobre los mismos casos de uso y no almacena datos propios. Requiere un plan pago (\texttt{api\_access}). \\
   Servicio de tiempo real & Node.js 24 + TypeScript 6.0 + \texttt{socket.io} 4.8 \cite{socketio_docs} & Notificar a cada usuario conectado los cambios de un tablero y mantener la presencia de los participantes. & Los change streams de MongoDB y \texttt{socket.io} permiten propagar cambios sin polling. Separarlo del backend aísla las conexiones persistentes de la API stateless. \\
 \end{longtable}
 \endgroup
