@@ -499,61 +499,55 @@ El acceso a la aplicación comienza con el inicio de sesión, que admite correo 
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-login.png}
-    \caption{Inicio de sesión}
-    \label{fig:ui_login}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-register.png}
-    \caption{Creación de cuenta}
-    \label{fig:ui_registro}
-  \end{minipage}
+  \includegraphics[width=0.66\textwidth]{figuras/ui-login.png}
+  \caption{Inicio de sesión}
+  \label{fig:ui_login}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\textwidth]{figuras/ui-register.png}
+  \caption{Creación de cuenta}
+  \label{fig:ui_registro}
 \end{figure}
 
 Una vez dentro, la pantalla de inicio reúne los tableros a los que el usuario tiene acceso (Figura~\ref{fig:ui_inicio_tableros}). Cada tablero nuevo pertenece al espacio personal o a la organización seleccionada, y puede crearse vacío o a partir de un ejemplo (RF-04, Figura~\ref{fig:ui_crear_tablero}).
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-inicio.png}
-    \caption{Pantalla de inicio con varios tableros}
-    \label{fig:ui_inicio_tableros}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-crear-tablero.png}
-    \caption{Creación de un tablero a partir de un ejemplo}
-    \label{fig:ui_crear_tablero}
-  \end{minipage}
+  \includegraphics[width=0.92\textwidth]{figuras/ui-inicio.png}
+  \caption{Pantalla de inicio con varios tableros}
+  \label{fig:ui_inicio_tableros}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-crear-tablero.png}
+  \caption{Creación de un tablero a partir de un ejemplo}
+  \label{fig:ui_crear_tablero}
 \end{figure}
 
 En el tablero, las tarjetas se conectan mediante hilos y se distinguen por su estilo (RF-05, RF-06 y RF-12, Figura~\ref{fig:ui_multiples_tarjetas}). Se agregan desde un panel que reúne las integraciones del catálogo y las plantillas disponibles, con un buscador (Figura~\ref{fig:ui_carrusel}). Al elegir una integración, el usuario completa solo sus datos, como el repositorio en el caso de la tarjeta de GitHub (RF-07, Figura~\ref{fig:ui_crear_github}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{figuras/ui-tablero.png}
+  \includegraphics[width=0.92\textwidth]{figuras/ui-tablero.png}
   \caption{Tablero con tarjetas de distintas fuentes conectadas por hilos}
   \label{fig:ui_multiples_tarjetas}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-carrusel.png}
-    \caption{Panel de tipos de tarjeta}
-    \label{fig:ui_carrusel}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-tarjeta-github.png}
-    \caption{Creación de una tarjeta de GitHub}
-    \label{fig:ui_crear_github}
-  \end{minipage}
+  \includegraphics[width=0.92\textwidth]{figuras/ui-carrusel.png}
+  \caption{Panel de tipos de tarjeta}
+  \label{fig:ui_carrusel}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-tarjeta-github.png}
+  \caption{Creación de una tarjeta de GitHub}
+  \label{fig:ui_crear_github}
 \end{figure}
 
 Para conectar una API propia (RF-08), el usuario puede probar el pedido antes de guardarlo y elegir con un clic el dato que quiere mostrar, sin escribir la expresión que lo extrae. La Figura~\ref{fig:ui_probar} muestra la respuesta de una cotización, de la que se eligió el valor de venta.
@@ -569,52 +563,46 @@ Las integraciones que requieren autenticación toman sus credenciales del gestor
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-credenciales.png}
-    \caption{Gestor de credenciales del tablero}
-    \label{fig:ui_gestor_secretos}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-tarjeta-credencial.png}
-    \caption{Tarjeta que requiere una credencial}
-    \label{fig:ui_nodo_credencial}
-  \end{minipage}
+  \includegraphics[width=0.68\textwidth]{figuras/ui-credenciales.png}
+  \caption{Gestor de credenciales del tablero}
+  \label{fig:ui_gestor_secretos}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figuras/ui-tarjeta-credencial.png}
+  \caption{Tarjeta que requiere una credencial}
+  \label{fig:ui_nodo_credencial}
 \end{figure}
 
 El dueño de un tablero puede compartirlo por email, asignando a cada persona el rol de editor o de lector (RF-13, Figura~\ref{fig:ui_compartir}). Para el trabajo en equipo, una organización reúne a sus miembros y les da acceso a todos sus tableros (RF-16, Figura~\ref{fig:ui_organizacion}).
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-compartir.png}
-    \caption{Personas con acceso a un tablero}
-    \label{fig:ui_compartir}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-organizacion.png}
-    \caption{Miembros de una organización}
-    \label{fig:ui_organizacion}
-  \end{minipage}
+  \includegraphics[width=0.68\textwidth]{figuras/ui-compartir.png}
+  \caption{Personas con acceso a un tablero}
+  \label{fig:ui_compartir}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figuras/ui-organizacion.png}
+  \caption{Miembros de una organización}
+  \label{fig:ui_organizacion}
 \end{figure}
 
 Desde el perfil, el usuario modifica sus datos, consulta su plan y gestiona los tokens personales con los que se conectan herramientas externas, como el servidor MCP (RF-10, Figura~\ref{fig:ui_perfil}). La pantalla de planes detalla los límites y el precio de cada uno (RF-17, Figura~\ref{fig:ui_planes}).
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-perfil.png}
-    \caption{Perfil del usuario}
-    \label{fig:ui_perfil}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.485\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{figuras/ui-planes.png}
-    \caption{Planes disponibles}
-    \label{fig:ui_planes}
-  \end{minipage}
+  \includegraphics[width=0.6\textwidth]{figuras/ui-perfil.png}
+  \caption{Perfil del usuario}
+  \label{fig:ui_perfil}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/ui-planes.png}
+  \caption{Planes disponibles}
+  \label{fig:ui_planes}
 \end{figure}
