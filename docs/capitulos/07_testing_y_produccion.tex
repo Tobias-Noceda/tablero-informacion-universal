@@ -109,7 +109,7 @@ En el backend, la cobertura se calcula sobre los paquetes propios, excluyendo lo
   \label{tab:resultados_testing}
 \end{table}
 
-Las pruebas de usabilidad se desarrollaron con un grupo selecto de personas, siguiendo el modelo de usuarios representativos. Se construyó un diseño preliminar de la web en Figma, y a partir de la misma se iteró con los usuarios hasta conseguir un nivel de éxito aceptable según el equipo.
+Los resultados de las pruebas con usuarios se presentan en la Sección~\ref{sec:evaluacion_usuarios}.
 
 \subsection{Resultado de los casos de prueba}
 La Tabla~\ref{tab:resultados_casos} indica qué prueba automatizada verifica cada caso definido en la sección anterior y su resultado en la última ejecución. Los nombres que comienzan con \texttt{Test} corresponden a pruebas del backend, y los terminados en \texttt{.spec.ts}, a pruebas de punta a punta. Se marcan con corrección los casos que inicialmente mostraron un defecto, detallado en la Sección~\ref{sec:defectos}.
@@ -252,6 +252,120 @@ La Tabla~\ref{tab:defectos} reúne los principales defectos que detectaron las p
   Funcionalidad & Un hilo hacia una tarjeta inexistente se rechazaba con un error interno. & Responde que la tarjeta no existe. \\
 \end{longtable}
 \endgroup
+
+\section{Evaluación con usuarios}
+\label{sec:evaluacion_usuarios}
+Esta sección presenta los resultados de las sesiones descriptas en la Sección~\ref{sec:metodo_usabilidad}, realizadas entre \completar{fechas}.
+
+\subsection{Participantes}
+Participaron \completar{cantidad} personas, \completar{cuántas} de perfil técnico y \completar{cuántas} sin conocimientos técnicos (Tabla~\ref{tab:participantes}). Ninguna formó parte del equipo de desarrollo. \completar{confirmar; borrar las filas que sobren}
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c c}
+    \toprule
+    \textbf{ID} & \textbf{Ocupación o perfil} & \textbf{Edad} & \textbf{Técnico} & \textbf{Usó la aplicación antes} \\
+    \midrule
+    P1 & \completar{perfil} & \dato & \dato & \dato \\
+    P2 & \completar{perfil} & \dato & \dato & \dato \\
+    P3 & \completar{perfil} & \dato & \dato & \dato \\
+    P4 & \completar{perfil} & \dato & \dato & \dato \\
+    P5 & \completar{perfil} & \dato & \dato & \dato \\
+    P6 & \completar{perfil} & \dato & \dato & \dato \\
+    P7 & \completar{perfil} & \dato & \dato & \dato \\
+    P8 & \completar{perfil} & \dato & \dato & \dato \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Participantes de las sesiones}
+  \label{tab:participantes}
+\end{table}
+
+\subsection{Resultados por tarea}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c c c}
+    \toprule
+    \textbf{ID} & \textbf{Tarea} & \textbf{\makecell{Completada\\sin ayuda}} & \textbf{\makecell{Tiempo\\(mediana)}} & \textbf{\makecell{Errores\\(total)}} & \textbf{\makecell{Pedidos\\de ayuda}} \\
+    \midrule
+    UX-01 & Crear un tablero y agregar una tarjeta & \dato{} de \dato & \dato & \dato & \dato \\
+    UX-02 & Conectar dos tarjetas con un hilo & \dato{} de \dato & \dato & \dato & \dato \\
+    UX-03 & Cambiar la configuración de una tarjeta & \dato{} de \dato & \dato & \dato & \dato \\
+    UX-04 & Conectar una API personalizada & \dato{} de \dato & \dato & \dato & \dato \\
+    UX-05 & Recuperarse de una URL inválida & \dato{} de \dato & \dato & \dato & \dato \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Resultados de las tareas de usabilidad}
+  \label{tab:resultados_ux}
+\end{table}
+
+\completar{interpretación de la Tabla~\ref{tab:resultados_ux}: qué tarea resultó más fácil, cuál más difícil y por qué; comparar usuarios técnicos y no técnicos}
+
+\subsection{Cuestionario SUS}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l c c c c c c c c c}
+    \toprule
+    \textbf{Participante} & P1 & P2 & P3 & P4 & P5 & P6 & P7 & P8 & \textbf{Promedio} \\
+    \midrule
+    \textbf{Puntaje} & \dato & \dato & \dato & \dato & \dato & \dato & \dato & \dato & \dato \\
+    \bottomrule
+  \end{tabular}
+  \caption{Puntaje del cuestionario SUS por participante}
+  \label{tab:sus}
+\end{table}
+
+\completar{comparar el promedio con los 68 puntos que fija el RNF-03 e indicar si se cumple}
+
+\subsection{Problemas encontrados y cambios realizados}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Problema observado} & \textbf{Afectados} & \textbf{Gravedad} & \textbf{Cambio realizado} \\
+    \midrule
+    \completar{dónde se trabaron} & \dato{} de \dato & \completar{alta, media o baja} & \completar{cambio y PR, o motivo por el que no se modificó} \\
+    \completar{problema} & \dato{} de \dato & \completar{gravedad} & \completar{cambio} \\
+    \completar{problema} & \dato{} de \dato & \completar{gravedad} & \completar{cambio} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Problemas de usabilidad y su tratamiento}
+  \label{tab:problemas_ux}
+\end{table}
+
+\subsection{Comparación con el procedimiento habitual}
+\label{sec:antes_despues}
+Para estimar el beneficio del producto se comparó una misma tarea con y sin él: reunir \completar{información elegida, por ejemplo: cotización del dólar, riesgo país, clima, estado de un repositorio y próximos eventos}. Cada participante la realizó primero con las herramientas que utiliza habitualmente y luego con un tablero ya armado. Se midió también el tiempo necesario para armar ese tablero por primera vez.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c}
+    \toprule
+    \textbf{Medida (mediana)} & \textbf{Procedimiento habitual} & \textbf{Con un tablero} \\
+    \midrule
+    Tiempo para reunir la información & \dato & \dato \\
+    Sitios o aplicaciones abiertos & \dato & \dato \\
+    Datos equivocados o desactualizados & \dato & \dato \\
+    Tiempo para armar el tablero, una única vez & No aplica & \dato \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Comparación de una tarea con el procedimiento habitual y con un tablero}
+  \label{tab:antes_despues}
+\end{table}
+
+\completar{interpretación: cuánto tiempo se ahorra por vez y después de cuántos usos se recupera el tiempo de armado}
+
+\subsection{Limitaciones de la evaluación con usuarios}
+La cantidad de participantes permite detectar los problemas más frecuentes, pero no generalizar los porcentajes a toda la población. \completar{otras: participantes conocidos del equipo, sesiones presenciales o remotas, tareas no evaluadas}
 
 \section{Rendimiento y capacidad}
 \subsection{Mediciones realizadas}
@@ -437,7 +551,7 @@ Las Tablas~\ref{tab:trazabilidad_rf} y \ref{tab:trazabilidad_rnf} vinculan cada 
   \endlastfoot
   RNF-01 & En producción, el 95~\% de los cambios llegó en 114~ms o menos con 25 clientes (Tabla~\ref{tab:rendimiento}). & Cumplido \\
   RNF-02 & Casos SEC-01 y SEC-02: la base solo guarda el valor cifrado, y este no aparece en la interfaz ni en las respuestas. & Cumplido \\
-  RNF-03 & Requiere los resultados de las sesiones con usuarios. & Pendiente de medición \\
+  RNF-03 & \completar{porcentaje de éxito en UX-01 a UX-03 de los usuarios no técnicos y promedio de SUS} (Tablas~\ref{tab:resultados_ux} y \ref{tab:sus}). & \completar{Cumplido o no} \\
   RNF-04 & Una integración se define con datos y se incorpora mediante la API o desde la interfaz. En producción se agregaron 11 tipos de tarjeta sin desplegar código. & Cumplido \\
   RNF-05 & Las 45 pruebas de punta a punta se ejecutan en Chromium. En WebKit se superaron las 42 que no requieren el proveedor de identidad simulado, y en Firefox 41 de ellas; la restante emula un teléfono, algo que la herramienta no permite en ese navegador. & Cumplido \\
   RNF-06 & Un cliente que se comunica mediante el protocolo estándar ejecuta las herramientas contra el sistema completo (\path{mcp/test/e2e.test.ts}). El servidor se utilizó además desde Claude Code sin adaptaciones. & Cumplido \\
