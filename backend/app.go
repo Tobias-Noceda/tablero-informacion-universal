@@ -87,7 +87,7 @@ func newApp(db *mongo.MongoDB, cache *redis.RedisDB, kek *crypto.Sealer, keys *j
 	// out); what the caller has used of theirs is not.
 	gateway := cfg.paymentGateway()
 	billingService := bl_srv.New(gateway, db, db, bl_srv.Config{USDARS: cfg.billingUSDARS}, time.Now)
-	billing := bl_ctrl.NewController(plans, billingService, gateway)
+	billing := bl_ctrl.NewController(plans, billingService, gateway, cfg.mpBackBase)
 	billing.RegisterPublicRoutes(api)
 
 	// Everything but /auth needs a signed-in user; handlers read who it is
