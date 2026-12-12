@@ -151,6 +151,27 @@ func TestLoadConfig_ResendNeedsAValidSender(t *testing.T) {
 	}
 }
 
+func TestLoadConfig_BackBase(t *testing.T) {
+	for raw, want := range map[string]string{
+		"":                             "",
+		"https://tablero.vercel.app":   "https://tablero.vercel.app",
+		" https://tablero.vercel.app/": "https://tablero.vercel.app",
+		"http://localhost:8080":        "http://localhost:8080",
+	} {
+		t.Setenv(ENV_MP_BASE_BACK_URL, raw)
+		cfg, err := loadConfig()
+		if err != nil || cfg.mpBackBase != want {
+			t.Errorf("%q: got %q, %v", raw, cfg.mpBackBase, err)
+		}
+	}
+	for _, raw := range []string{"tablero.vercel.app", "ftp://tablero.vercel.app", "https://tablero.vercel.app/billing", "https://tablero.vercel.app?x=1", "https://u:p@tablero.vercel.app", "https://"} {
+		t.Setenv(ENV_MP_BASE_BACK_URL, raw)
+		if _, err := loadConfig(); err == nil {
+			t.Errorf("%q was accepted", raw)
+		}
+	}
+}
+
 func TestLoadConfig_Billing(t *testing.T) {
 	clear := func() {
 		for _, env := range []string{ENV_MP_ACCESS_TOKEN, ENV_MP_WEBHOOK_SECRET, ENV_BILLING_USD_ARS} {

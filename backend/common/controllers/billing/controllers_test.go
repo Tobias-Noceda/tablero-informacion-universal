@@ -26,6 +26,10 @@ type env struct {
 }
 
 func setup(enabled bool) *env {
+	return setupWith(enabled, "")
+}
+
+func setupWith(enabled bool, backBase string) *env {
 	ana := models.User{Id: uuid.New(), Email: "ana@example.com"}
 	users := &mocks.MemoryUserStore{Users: []models.User{ana}}
 	gateway := mocks.NewFakeGateway()
@@ -34,7 +38,7 @@ func setup(enabled bool) *env {
 		pay = gateway
 	}
 	service := srv.New(pay, &mocks.MemorySubscriptionStore{}, users, srv.Config{USDARS: 1570}, time.Now)
-	ctrl := NewController(mocks.StaticEntitlements{Plan: models.PlanPro, Used: map[string]models.Usage{ana.Id.String(): {Orgs: 1, Secrets: 4}}}, service, pay)
+	ctrl := NewController(mocks.StaticEntitlements{Plan: models.PlanPro, Used: map[string]models.Usage{ana.Id.String(): {Orgs: 1, Secrets: 4}}}, service, pay, backBase)
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -138,6 +142,25 @@ func TestSubscribe_FlowThroughTheRoutes(t *testing.T) {
 	}
 	if w := e.do(http.MethodDelete, "/api/v1/billing/subscription", "", tok); w.Code != 404 {
 		t.Errorf("cancel twice: %d", w.Code)
+	}
+}
+
+// A configured origin replaces the caller's: Mercado Pago refuses some
+// domains as back_url, and the frontend there forwards the payer home.
+func TestSubscribe_ConfiguredBackURL(t *testing.T) {
+	e := setupWith(true, "https://tablero.vercel.app")
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/billing/subscribe", strings.NewReader(`{"plan":"pro","payer_email":"pay@example.com"}`))
+	req.Header.Set("Authorization", "Bearer "+e.ana.Id.String())
+	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Host = "tablero.example"
+	w := httptest.NewRecorder()
+	e.r.ServeHTTP(w, req)
+	if w.Code != 200 {
+		t.Fatalf("subscribe: %d %s", w.Code, w.Body.String())
+	}
+	if got := e.gateway.Created[0].BackURL; got != "https://tablero.vercel.app/billing/return" {
+		t.Errorf("back_url = %s", got)
 	}
 }
 
