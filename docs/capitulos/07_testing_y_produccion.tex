@@ -505,7 +505,7 @@ La evaluación es pequeña: un único proyecto ficticio, un solo modelo y pregun
 
 \section{Disponibilidad y comportamiento ante fallas}
 \label{sec:disponibilidad}
-Desde el 21 de noviembre de 2026, un servicio de monitoreo externo (UptimeRobot) consulta cada cinco minutos el estado de la aplicación en producción. La consulta se realiza a un endpoint que verifica la conexión con MongoDB y con Redis, y que responde con error cuando MongoDB no está disponible, ya que sin ella la aplicación no puede usarse. La Figura~\ref{fig:uptime} muestra el resultado al 9 de diciembre: 18 días de funcionamiento continuo, con una disponibilidad del 100~\% y sin incidentes. El porcentaje de los últimos 30 días que informa la herramienta corresponde a ese período, ya que el monitoreo no existía antes. El plazo es insuficiente para asegurar un nivel de disponibilidad anual, que además depende de los proveedores utilizados.
+Desde el 21 de noviembre de 2026, un servicio de monitoreo externo (UptimeRobot \cite{uptimerobot}) consulta cada cinco minutos el estado de la aplicación en producción. La consulta se realiza a un endpoint que verifica la conexión con MongoDB y con Redis, y que responde con error cuando MongoDB no está disponible, ya que sin ella la aplicación no puede usarse. La Figura~\ref{fig:uptime} muestra el resultado al 9 de diciembre: 18 días de funcionamiento continuo, con una disponibilidad del 100~\% y sin incidentes. El porcentaje de los últimos 30 días que informa la herramienta corresponde a ese período, ya que el monitoreo no existía antes. El plazo es insuficiente para asegurar un nivel de disponibilidad anual, que además depende de los proveedores utilizados.
 
 \begin{figure}[H]
   \centering
