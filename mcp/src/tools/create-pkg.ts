@@ -20,8 +20,7 @@ export const schema = {
 
 export const metadata: ToolMetadata = {
     name: "create_pkg",
-    description:
-        "This tool provides you a way to create a personal knowledge graph, or PKG. Each PKG is a collection of memories you can organize in a canvas, joining related topics to one another, and to later search, update or delete the memories as deemed necesary.",
+    description: "Creates a PKG: a board for a set of memories.",
     annotations: {
         title: "Create a personal knowledge graphs",
         readOnlyHint: false,

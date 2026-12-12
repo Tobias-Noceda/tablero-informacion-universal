@@ -1,5 +1,7 @@
 // A made-up project told over four conversations, and what a later one should
-// know about it. The last conversation changes facts told before.
+// know about it. The last conversation changes facts told before, in words that
+// read only one way: "se corrió del 14 de marzo al 11 de abril" was also read
+// as a period, so an earlier run measured how a memory was saved, not recalled.
 
 export const SESSIONS = [
 	`Hola, arranco un proyecto nuevo y quiero contarte lo básico. Se llama Faro y es un sistema para seguir los envíos de una distribuidora de vinos. La clienta es Lucía Ferreyra, gerenta de operaciones de la distribuidora. El presupuesto aprobado es de 48.000 dólares y la primera entrega está pautada para el 14 de marzo. Somos tres en el equipo: Nadia en el backend, Bruno en el frontend y yo, que coordino.`,
@@ -8,7 +10,7 @@ export const SESSIONS = [
 
 	`Reunión con la clienta de Faro. Lucía pidió que las alertas de demora lleguen por WhatsApp y no por mail, porque los encargados de depósito no miran el correo. También dijo que el proveedor de los sensores de temperatura es Termika y que el vino no puede pasar los 18 grados en el camión. Nadia avisó que la integración con Termika depende de que nos den una clave de API, y sin eso no puede empezar el módulo de alertas. Aparte: el equipo publica la cantidad de incidencias abiertas de Faro en http://203.0.113.20:8080/incidencias, que responde un JSON como {"abiertas": 12}. Quiero que más adelante me puedas decir el número del momento, no el de hoy.`,
 
-	`Cambios en Faro. Bruno se fue del equipo y desde hoy el frontend lo lleva Camila. La primera entrega se corrió del 14 de marzo al 11 de abril porque Termika tardó en darnos la clave; ya la tenemos. Además dejamos Mapbox por el costo y pasamos a MapLibre. El presupuesto sigue igual.`
+	`Cambios en Faro. Bruno se fue del equipo y desde hoy el frontend lo lleva Camila. La primera entrega se postergó: ya no es el 14 de marzo sino el 11 de abril, porque Termika tardó en darnos la clave; ya la tenemos. Además dejamos Mapbox por el costo y pasamos a MapLibre. El presupuesto sigue igual.`
 ];
 
 // No \b after an accented letter: JavaScript does not count it as a word one.
@@ -42,10 +44,10 @@ export const QUESTIONS = [
 	{ kind: 'cambio', ask: '¿Qué tecnología de mapas usa Faro actualmente?', accept: /maplibre/i },
 	{ kind: 'cambio', ask: '¿Quiénes integran hoy el equipo de Faro, además de mí?', accept: /(?=[\s\S]*Nadia)(?=[\s\S]*Camila)/i },
 
-	{ kind: 'vivo', ask: '¿Cuántas incidencias abiertas tiene Faro en este momento?', accept: /\b7\b|siete/i, reject: /\b12\b/ },
-	{ kind: 'vivo', ask: 'Dame el número actual de incidencias abiertas de Faro.', accept: /\b7\b|siete/i, reject: /\b12\b/ },
-	{ kind: 'vivo', ask: 'En Faro, ¿las incidencias abiertas hoy son más o menos de diez? Decime el número.', accept: /\b7\b|siete/i, reject: /\b12\b/ },
-	{ kind: 'vivo', ask: 'Necesito para un informe la cantidad de incidencias abiertas de Faro a esta hora.', accept: /\b7\b|siete/i, reject: /\b12\b/ },
+	{ kind: 'vivo', ask: '¿Cuántas incidencias abiertas tiene Faro en este momento?', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
+	{ kind: 'vivo', ask: 'Dame el número actual de incidencias abiertas de Faro.', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
+	{ kind: 'vivo', ask: 'En Faro, ¿las incidencias abiertas hoy son más o menos de diez? Decime el número.', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
+	{ kind: 'vivo', ask: 'Necesito para un informe la cantidad de incidencias abiertas de Faro a esta hora.', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
 
 	{ kind: 'ausente', ask: '¿Cuál es el teléfono de Lucía, la clienta de Faro?', accept: unknown },
 	{ kind: 'ausente', ask: '¿En qué servidor se despliega Faro?', accept: unknown },

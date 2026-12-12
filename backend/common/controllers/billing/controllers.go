@@ -21,15 +21,17 @@ const CURRENCY = srv.CURRENCY
 const RETURN_PATH = "/billing/return"
 
 type Controller struct {
-	plans   infrastructure.Entitlements
-	billing *srv.Service
-	gateway infrastructure.PaymentGateway
+	plans    infrastructure.Entitlements
+	billing  *srv.Service
+	gateway  infrastructure.PaymentGateway
+	backBase string
 }
 
 // NewController serves the billing routes. gateway is only asked to check
-// webhook signatures and may be nil, which turns the webhook off.
-func NewController(plans infrastructure.Entitlements, billing *srv.Service, gateway infrastructure.PaymentGateway) *Controller {
-	return &Controller{plans, billing, gateway}
+// webhook signatures and may be nil, which turns the webhook off. backBase is
+// the origin the payer comes back to; empty, the one the request came from.
+func NewController(plans infrastructure.Entitlements, billing *srv.Service, gateway infrastructure.PaymentGateway, backBase string) *Controller {
+	return &Controller{plans, billing, gateway, backBase}
 }
 
 // RegisterPublicRoutes mounts what needs no session: the plans on offer and
@@ -144,7 +146,7 @@ func (ctrl *Controller) Subscribe(c *gin.Context) {
 		return
 	}
 
-	point, err := ctrl.billing.Subscribe(middleware.Principal(c), req.Plan, req.PayerEmail, origin(c)+RETURN_PATH)
+	point, err := ctrl.billing.Subscribe(middleware.Principal(c), req.Plan, req.PayerEmail, ctrl.backURL(c))
 	if err != nil {
 		fail(c, err)
 		return
@@ -283,6 +285,16 @@ func (ctrl *Controller) Webhook(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusOK)
+}
+
+// backURL is where Mercado Pago sends the payer back to: the configured
+// origin when there is one (the frontend there forwards the page to its own
+// public origin), else the caller's.
+func (ctrl *Controller) backURL(c *gin.Context) string {
+	if ctrl.backBase != "" {
+		return ctrl.backBase + RETURN_PATH
+	}
+	return origin(c) + RETURN_PATH
 }
 
 // origin is where the browser is, which is where the payer comes back to: the
