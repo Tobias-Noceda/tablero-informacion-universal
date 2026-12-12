@@ -63,7 +63,6 @@ describe("recall", () => {
         const out = await recall({
             pkg: "faro",
             question: "¿Quién lleva el frontend?",
-            limit: 6,
         });
 
         assert.match(out, /^Faro: 3 memories\./);
@@ -85,7 +84,6 @@ describe("recall", () => {
         const out = await recall({
             pkg: BOARD,
             question: "las entregas",
-            limit: 6,
         });
 
         assert.match(out.split("Other memories:")[0], /Primera entrega/);
@@ -97,17 +95,19 @@ describe("recall", () => {
         const out = await recall({
             pkg: "Faro",
             question: "presupuesto",
-            limit: 6,
         });
 
-        assert.match(out, /None matches "presupuesto"/);
+        assert.match(
+            out,
+            /Nothing saved matches "presupuesto". These titles are every memory/,
+        );
         for (const id of [A, B, C]) assert.match(out, new RegExp(id));
     });
 
     it("names the PKGs there are when the one asked for does not exist", async () => {
         serve();
 
-        const out = await recall({ pkg: "Otro", question: "algo", limit: 6 });
+        const out = await recall({ pkg: "Otro", question: "algo" });
 
         assert.equal(out, 'There is no PKG called "Otro". Yours: Faro.');
     });
@@ -142,7 +142,6 @@ describe("recall and live memories", () => {
         const unrelated = await recall({
             pkg: BOARD,
             question: "¿Quién lleva el frontend?",
-            limit: 6,
         });
         assert.equal(backend.to(`GET /api/v1/post-its/${C}`).length, 0);
         assert.match(unrelated, /Incidencias abiertas: \{\{abiertas\}\}/);
@@ -150,10 +149,68 @@ describe("recall and live memories", () => {
         const asked = await recall({
             pkg: BOARD,
             question: "¿Cuántas incidencias hay?",
-            limit: 6,
         });
-        assert.equal(backend.to(`GET /api/v1/post-its/${C}`).length, 1);
+        assert.equal(
+            backend
+                .to(`GET /api/v1/post-its/${C}`)
+                .filter((c) => c.path.endsWith(C)).length,
+            1,
+        );
         assert.match(asked, /Incidencias abiertas: 7/);
+    });
+
+    it("says where a matching live memory reads from and how often", async () => {
+        const live = {
+            ...card(C, "Incidencias abiertas: {{abiertas}}", true),
+            type: "",
+        };
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { ...board, postits: [live] },
+            },
+            [`GET /api/v1/post-its/${C}`]: { json: { abiertas: 7 } },
+            [`GET /api/v1/post-its/${C}/settings`]: {
+                json: {
+                    id: C,
+                    rate: 300,
+                    resource: "http://incidencias.local:8080/estado?x=1",
+                },
+            },
+        });
+
+        const out = await recall({
+            pkg: BOARD,
+            question: "¿Cuántas incidencias hay?",
+        });
+
+        assert.match(
+            out,
+            /  Live: read from incidencias\.local:8080 every 300 s/,
+        );
+    });
+
+    it("shows in full only what matches at least half as well as the best", async () => {
+        const notes = [
+            card(A, "Presupuesto inicial aprobado"),
+            card(B, "Presupuesto"),
+            card(C, "Aprobado"),
+        ];
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { ...board, postits: notes, strands: [] },
+            },
+            "GET /api/v1/post-its/*": { json: { text: "nada" } },
+        });
+
+        const out = await recall({
+            pkg: BOARD,
+            question: "presupuesto aprobado ejecutado inicial",
+        });
+        const [matching, others] = out.split("Other memories:");
+
+        assert.match(matching, new RegExp(`\\[${A}\\]`));
+        assert.doesNotMatch(matching, new RegExp(`\\[${C}\\]`));
+        assert.match(others, new RegExp(`\\[${C}\\]`));
     });
 
     it("does not match a memory for carrying the PKG's name", async () => {
@@ -162,10 +219,9 @@ describe("recall and live memories", () => {
         const out = await recall({
             pkg: "Faro",
             question: "¿Qué hay de Faro y el presupuesto?",
-            limit: 6,
         });
 
-        assert.match(out, /None matches/);
+        assert.match(out, /Nothing saved matches/);
     });
 
     it("lists at most 30 other titles and says how many are left", async () => {
@@ -185,11 +241,39 @@ describe("recall and live memories", () => {
         const out = await recall({
             pkg: BOARD,
             question: "presupuesto",
-            limit: 6,
         });
 
         assert.equal(out.match(/\] Nota /g)?.length, 30);
         assert.match(out, /10 more not listed/);
+    });
+});
+
+describe("recall scoring", () => {
+    it("counts each word of the question once, so repeating it gains nothing", async () => {
+        const notes = [
+            card(A, "Endpoint de incidencias"),
+            card(B, "Incidencias abiertas: 7"),
+        ];
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { ...board, postits: notes, strands: [] },
+            },
+            [`GET /api/v1/post-its/${A}`]: {
+                json: {
+                    text: "incidencias abiertas, incidencias abiertas, incidencias abiertas",
+                },
+            },
+            [`GET /api/v1/post-its/${B}`]: { json: { text: "hoy" } },
+        });
+
+        const out = await recall({
+            pkg: BOARD,
+            question: "¿Cuántas incidencias abiertas hay?",
+        });
+        const [matching] = out.split("Other memories:");
+
+        assert.match(matching, new RegExp(`\\[${A}\\]`));
+        assert.match(matching, new RegExp(`\\[${B}\\]`));
     });
 });
 

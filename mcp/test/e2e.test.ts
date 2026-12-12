@@ -163,14 +163,18 @@ describe("MCP server end to end", { skip: !URL_ || !TOKEN }, () => {
 
             const recalled = await client.call("retrieve", {
                 pkg: board,
-                postit_id: second,
+                ids: [second],
             });
             assert.match(recalled, /Migrations run on deploy/);
             assert.match(recalled, new RegExp(`→ "part of" ${first}`));
 
             await client.call("reconsolidate", {
-                id: first,
-                title: "The deploy runs on Vercel and Docker",
+                memories: [
+                    {
+                        id: first,
+                        title: "The deploy runs on Vercel and Docker",
+                    },
+                ],
             });
             assert.match(
                 await client.call("memories", { id: board }),
@@ -185,7 +189,7 @@ describe("MCP server end to end", { skip: !URL_ || !TOKEN }, () => {
             assert.match(
                 await client.call("retrieve", {
                     pkg: board,
-                    postit_id: second,
+                    ids: [second],
                 }),
                 /\(none\)/,
             );

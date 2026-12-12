@@ -1,4 +1,4 @@
-import type { BoardPostIt } from "../types/api";
+import type { BoardPostIt, PostItSettings } from "../types/api";
 
 import type { ToolMetadata, InferSchema } from "xmcp";
 
@@ -16,12 +16,6 @@ export const schema = {
         .trim()
         .min(1)
         .describe("What you want to remember, in your own words"),
-    limit: z
-        .int()
-        .min(1)
-        .max(20)
-        .default(6)
-        .describe("How many matching memories to show in full"),
 };
 
 export const metadata: ToolMetadata = {
@@ -40,6 +34,9 @@ export const metadata: ToolMetadata = {
 // How many titles of memories that do not match are listed, so a big PKG
 // does not flood the agent's context.
 const OTHERS_LISTED = 30;
+
+// At most this many matching memories are shown in full.
+const SHOWN = 8;
 
 // Words too common to tell memories apart, in Spanish and English.
 const COMMON = new Set(
@@ -63,19 +60,30 @@ const valuesOf = (data: unknown): string =>
           ? Object.values(data).map(valuesOf).join(" ")
           : String(data);
 
-export default async function ({
-    pkg,
-    question,
-    limit,
-}: InferSchema<typeof schema>) {
+// Where a live memory reads from and how often, in one line.
+async function sourceOf(postit: string): Promise<string | null> {
+    const settings = await api
+        .get(`/v1/post-its/${postit}/settings`)
+        .then((res) => res.json() as Promise<PostItSettings>)
+        .catch(() => null);
+    if (!settings?.resource) return null;
+    const host = URL.canParse(settings.resource)
+        ? new URL(settings.resource).host
+        : settings.resource;
+    return `read from ${host} every ${settings.rate} s`;
+}
+
+export default async function ({ pkg, question }: InferSchema<typeof schema>) {
     const board = await pkgFor(pkg);
     if (typeof board === "string") return board;
 
     // The PKG's own name says nothing about which memory answers.
     const named = new Set(stems(board.name));
     const asked = new Set(stems(question).filter((word) => !named.has(word)));
+    // How many of the question's words a memory has, each counted once, so a
+    // long text that repeats them does not outrank a short title that answers.
     const matches = (text: string) =>
-        stems(text).filter((word) => asked.has(word)).length;
+        new Set(stems(text).filter((word) => asked.has(word))).size;
 
     const memories = await Promise.all(
         board.postits.map(async (postit: BoardPostIt) => {
@@ -91,18 +99,21 @@ export default async function ({
                     ? postit.title.text
                     : await titleOf(postit, data ?? undefined);
             const score = matches(`${title} ${valuesOf(data)}`);
-            return { postit, data, title, score };
+            const reads = live && score > 0 ? await sourceOf(postit.id) : null;
+            return { postit, data, title, score, reads };
         }),
     );
 
     const titles = new Map(memories.map((m) => [m.postit.id, m.title]));
+    // In full: the best matches, and those that match half as well.
+    const best = Math.max(0, ...memories.map((m) => m.score));
     const ranked = memories
-        .filter((m) => m.score > 0)
+        .filter((m) => m.score > 0 && m.score * 2 >= best)
         .sort((a, b) => b.score - a.score)
-        .slice(0, limit);
+        .slice(0, SHOWN);
     const shown = new Set(ranked.map((m) => m.postit.id));
 
-    const blocks = ranked.map(({ postit, data, title }) => {
+    const blocks = ranked.map(({ postit, data, title, reads }) => {
         const relations = board.strands.flatMap((strand) => {
             const other =
                 strand.source === postit.id
@@ -119,6 +130,7 @@ export default async function ({
         return [
             `[${postit.id}] ${title}`,
             `  Data: ${JSON.stringify(data)}`,
+            ...(reads ? [`  Live: ${reads}`] : []),
             ...(relations.length ? [`  Related: ${relations.join("; ")}`] : []),
         ].join("\n");
     });
@@ -133,7 +145,7 @@ export default async function ({
         `${board.name}: ${board.postits.length} memories.`,
         blocks.length
             ? `Matching "${question}":\n${blocks.join("\n")}`
-            : `None matches "${question}"; check the titles below.`,
+            : `Nothing saved matches "${question}". These titles are every memory: if none answers it, you do not know.`,
         rest.length ? `Other memories:\n${rest.join("\n")}` : "",
         unlisted
             ? `${unlisted} more not listed: ask again with other words, or use memories.`

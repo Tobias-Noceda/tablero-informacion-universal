@@ -265,13 +265,21 @@ describe("consolidate", () => {
 });
 
 describe("reconsolidate", () => {
-    it("changes only what it is given", async () => {
+    it("changes only what it is given, for every memory in one call", async () => {
         backend = fakeBackend({
-            [`PATCH /api/v1/post-its/${A}/title`]: { status: 204 },
-            [`PATCH /api/v1/post-its/${A}/settings`]: { status: 204 },
+            "PATCH /api/v1/post-its/*/title": { status: 204 },
+            "PATCH /api/v1/post-its/*/settings": { status: 204 },
         });
 
-        await reconsolidate({ id: A, title: "New title" });
+        const out = await reconsolidate({
+            memories: [
+                { id: A, title: "New title" },
+                { id: B, description: "New text" },
+                { id: C },
+            ],
+        });
+
+        assert.equal(out, "Updated 3 of 3 memories.");
         assert.deepEqual(
             backend.calls.map((c) => [c.path, c.body]),
             [
@@ -279,24 +287,32 @@ describe("reconsolidate", () => {
                     `/api/v1/post-its/${A}/title`,
                     { title: { text: "New title", vars: false } },
                 ],
-            ],
-        );
-
-        backend.calls.length = 0;
-        await reconsolidate({ id: A, description: "New text" });
-        assert.deepEqual(
-            backend.calls.map((c) => [c.path, c.body]),
-            [
                 [
-                    `/api/v1/post-its/${A}/settings`,
+                    `/api/v1/post-its/${B}/settings`,
                     { params: { text: "New text" } },
                 ],
             ],
         );
+    });
 
-        backend.calls.length = 0;
-        await reconsolidate({ id: A });
-        assert.equal(backend.calls.length, 0);
+    it("changes the others when one cannot be changed, and says which", async () => {
+        backend = fakeBackend({
+            [`PATCH /api/v1/post-its/${A}/title`]: { status: 204 },
+            [`PATCH /api/v1/post-its/${B}/title`]: {
+                status: 404,
+                json: { error: "not found" },
+            },
+        });
+
+        const out = await reconsolidate({
+            memories: [
+                { id: A, title: "x" },
+                { id: B, title: "y" },
+            ],
+        });
+
+        assert.match(out, /^Updated 1 of 2 memories\.\n/);
+        assert.match(out, new RegExp(`${B}: `));
     });
 });
 
@@ -425,9 +441,9 @@ describe("retrieve", () => {
             },
         });
 
-        const out = await retrieve({ pkg: BOARD, postit_id: A });
+        const out = await retrieve({ pkg: BOARD, ids: [A] });
 
-        assert.match(out, /^"BTC: 90000"/);
+        assert.match(out, new RegExp(`^\\[${A}\\] "BTC: 90000"`));
         assert.match(out, /Data: \{"usd":"90000"\}/);
         assert.match(out, /https:\/\/api\.example\.com\/price/);
         assert.match(out, /\$KEY/);
@@ -443,9 +459,33 @@ describe("retrieve", () => {
         });
 
         await assert.rejects(
-            retrieve({ pkg: BOARD, postit_id: A }),
+            retrieve({ pkg: BOARD, ids: [A] }),
             /not on this board/,
         );
+    });
+});
+
+describe("retrieve several", () => {
+    it("gets every memory asked for in one call and names the ones not found", async () => {
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: {
+                    id: BOARD,
+                    postits: [card(A, "One"), card(B, "Two")],
+                    strands: [],
+                },
+            },
+            "GET /api/v1/post-its/*": { json: { text: "t" } },
+        });
+
+        const out = await retrieve({ pkg: BOARD, ids: [A, B, C] });
+
+        assert.equal(backend.to(`GET /api/v1/boards/${BOARD}`).length, 1);
+        assert.match(
+            out,
+            new RegExp(`\\[${A}\\] "One"[\\s\\S]*\\n---\\n\\[${B}\\] "Two"`),
+        );
+        assert.match(out, new RegExp(`Not on this board: ${C}$`));
     });
 });
 
