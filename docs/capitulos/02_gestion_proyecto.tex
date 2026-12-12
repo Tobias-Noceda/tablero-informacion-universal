@@ -1,0 +1,159 @@
+% !TEX root = ../main.tex
+\chapter{Gestión del Proyecto}
+\label{chap:gestion}
+
+\section{Metodología elegida}
+Para el desarrollo del proyecto se adoptó una metodología ágil evolutiva, en la cual el sistema se construyó y refinó a través de ciclos sucesivos de desarrollo. Cada iteración produjo un incremento funcional del producto, permitiendo validar decisiones de diseño y ajustar requisitos a medida que el proyecto avanzaba. Esta metodología resultó especialmente adecuada para el presente proyecto, dado que la incorporación progresiva de integraciones con APIs externas y la naturaleza exploratoria de algunas funcionalidades requieren de flexibilidad para incorporar cambios sin comprometer la estructura general del desarrollo.
+
+El equipo, compuesto por tres integrantes, organizó el trabajo en iteraciones de dos semanas. Al inicio de cada iteración se definían las tareas a abordar a partir del backlog priorizado, y al cierre se evaluaba el avance y se ajustaba la planificación para la siguiente. No se adoptaron roles fijos, siendo el equipo responsable colectivamente de la planificación, el desarrollo y la validación de cada incremento.
+
+\section{Herramientas de gestión}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l X}
+    \toprule
+    Herramienta & Uso \\
+    \midrule
+    Jira & Backlog, issues y seguimiento de iteraciones \\
+    Bitbucket & Espejo del repositorio de GitHub, integrado con Jira \\
+    GitHub & Repositorio principal, control de versiones y gestión de PRs \\
+    GitHub Actions & Integración continua: ejecución de los tests y replicación del repositorio en Bitbucket \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Herramientas de gestión}
+  \label{tab:herramientas_gestion}
+\end{table}
+
+La integración nativa entre Jira y Bitbucket permitió referenciar commits y PRs directamente desde cada issue, brindando trazabilidad completa entre las tareas planificadas y el código desarrollado. Esta combinación de herramientas coincide además con uno de los casos de uso centrales del sistema desarrollado, lo que le permitió al equipo validar en primera persona las integraciones que el producto busca ofrecer.
+
+\section{Fases del proyecto}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{0.34\textwidth} X}
+    \toprule
+    Fase & Descripción \\
+    \midrule
+    Interfaz gráfica y persistencia de los nodos. & Esta fase abarcó el MVP, que consistió en producir una interfaz visual usable donde los cambios del grafo persisten para mantener el estado entre usos. Sentó las bases para el resto del proyecto. \\
+    Integración con APIs preestablecidas & En esta fase se desarrolló el módulo principal del proyecto, la información en tiempo real. Se logró la integración con diversas APIs para dar opciones a los usuarios no técnicos a obtener información actualizada de temas de interés general, como vuelos y estadías. \\
+    Integración personalizada con APIs de terceros & Se extendió lo logrado en la fase anterior, permitiendo integración con APIs de forma personalizada. \\
+    Monetización & Se planificó implementar el sistema de pagos para los distintos tiers según el uso de la aplicación (por ejemplo, límite de conexiones, refresh rates fijos, o número de tableros por usuario). El análisis económico de los planes se presenta en el Capítulo~\ref{chap:monetizacion}. \\
+    Investigación sobre memoria de agentes & Se estudió el manejo de memorias de agentes de IA, aprovechando la interfaz del sistema para representar las entradas guardadas en forma de grafo, y darle a los usuarios la flexibilidad de customizar o corregir los nodos de la memoria. \\
+    Implementación del caso de uso de memorias de agentes (condicional) & Ante los resultados positivos de la investigación, se desarrolló el módulo de la aplicación que permite adaptar el caso de uso. \\
+    Desarrollo de API y/o MCP para accesos internos a la herramienta & Ya con un sistema robusto desarrollado y funcionando, se buscó brindar mediante una API/MCP server exponer una nueva forma de acceder a la información almacenada ya no solo mediante la interfaz gráfica sino también desde aplicaciones de terceros e incluso accesible para agentes mediante un servidor MCP. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Fases del Proyecto}
+  \label{tab:fases_proyecto}
+\end{table}
+
+\section{Cronograma}
+En base a la complejidad de las tareas, en conjunto a la disponibilidad del equipo y los períodos de los sprints, se desarrolló el siguiente diagrama de Gantt con el camino crítico del desarrollo del proyecto:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/fig02.png}
+  \caption{Cronograma del proyecto actualizado}
+  \label{fig:cronograma_actualizado}
+\end{figure}
+
+La Tabla~\ref{tab:iteraciones} resume el avance del proyecto. Se reconstruyó a partir de las fechas de los commits y de las solicitudes de incorporación de cambios (PR) del repositorio, y agrupa las iteraciones según el objetivo que compartían.
+
+\begingroup
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth}}
+  \toprule
+  \textbf{Período} & \textbf{Objetivo} & \textbf{Resultado integrado} & \textbf{Ajuste posterior} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Período} & \textbf{Objetivo} & \textbf{Resultado integrado} & \textbf{Ajuste posterior} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Resumen de las iteraciones, agrupadas según lo integrado en el repositorio}
+  \label{tab:iteraciones}
+  \endlastfoot
+  Junio & Contar con un tablero utilizable. & Tableros, tarjetas e hilos persistentes, la primera interfaz y las primeras integraciones. & Se separó el motor que consulta las fuentes del que interpreta la respuesta, para admitir HTML además de JSON. \\
+  Agosto, primera quincena & Ampliar el catálogo de integraciones. & Integraciones en JSON y HTML, pruebas automáticas e integración continua del backend (PR 4, 6 y 7). & Varias APIs requerían una clave, por lo que se adelantó el manejo de credenciales. \\
+  Agosto, segunda quincena & Proteger las credenciales. & Primera versión de la bóveda de secretos con OAuth2 y cursores en vivo (PR 9, 13 y 14). & Las credenciales por tablero no alcanzaban para un equipo: se planificaron ámbitos y permisos. \\
+  Septiembre & Desplegar el sistema y colaborar en tiempo real. & Despliegue en Vercel con WebSockets, y bóveda con ámbitos, permisos y rotación de claves (PR 17 a 20). & Para decidir quién accede a cada recurso hacía falta una autenticación propia. \\
+  Fines de septiembre a mediados de octubre & Incorporar usuarios y permisos. & Inicio de sesión, roles, organizaciones, tarjetas de API propia y correos (PR 23, 25 y 30). & Se postergó la monetización y se priorizó el servidor MCP. \\
+  Segunda quincena de octubre & Conectar agentes de IA. & Gestión de tableros y primera versión del servidor MCP (PR 35 y 36). & El uso con un agente mostró que faltaban operaciones para editar y relacionar memorias. \\
+  Primera quincena de noviembre & Completar el alcance. & Servidor MCP ampliado, catálogo editable, vista en teléfonos, estilos, planes y suscripciones (PR 38 a 51). & Se dejó de sumar funcionalidades para concentrarse en la validación. \\
+  Segunda quincena de noviembre & Validar el sistema. & Pruebas de concurrencia, seguridad, punta a punta y rendimiento, con la corrección de los defectos encontrados, y mejoras de uso (PR 54 a 78). & Se agregó evidencia para cada requisito. \\
+  Diciembre & Cerrar la entrega. & Cobertura de los flujos restantes, pruebas ante fallas, evaluación de la memoria de agentes e informe final (PR 79). & --- \\
+\end{longtable}
+\endgroup
+
+Para cuantificar los desvíos, la Tabla~\ref{tab:desvios} compara el cronograma inicial con la fecha en que la última parte de cada fase se incorporó a la rama principal.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth}}
+  \toprule
+  \textbf{Fase} & \textbf{Fin previsto} & \textbf{Fin real} & \textbf{Desvío} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Fase} & \textbf{Fin previsto} & \textbf{Fin real} & \textbf{Desvío} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \caption{Fin previsto en el cronograma inicial y fin real de cada fase}
+  \label{tab:desvios}
+  \endlastfoot
+  Interfaz y persistencia & Fines de junio & Fines de junio & Sin desvío \\
+  Integración con APIs preestablecidas & Principios de julio & 14 de agosto & Unas 6 semanas \\
+  Integración personalizada con APIs & Mediados de agosto & 13 de octubre & Unas 8 semanas \\
+  Actualizaciones en tiempo real & Mediados de septiembre & 21 de septiembre & Menos de 1 semana \\
+  Memoria de agentes y servidor MCP & Mediados de noviembre & 10 de noviembre & Sin desvío \\
+  Monetización & Fines de octubre & 14 de noviembre & Unas 3 semanas \\
+\end{longtable}
+\endgroup
+
+El mayor atraso se dio en las integraciones personalizadas. Permitir que un usuario conectara una API propia exigía resolver antes dónde guardar sus credenciales y quién podía usarlas, por lo que se desarrollaron la bóveda de secretos, la autenticación, los roles y las organizaciones. Ninguno de estos componentes figuraba en el cronograma inicial, y su desarrollo ocupó buena parte del período entre mediados de agosto y mediados de octubre. El atraso se absorbió postergando la monetización, que no bloqueaba a las demás fases, de modo que el servidor MCP se completó en el plazo previsto.
+
+\subsection{Ejemplo de trazabilidad de un requisito}
+El siguiente caso muestra el recorrido del RF-06, desde la tarea en Jira hasta el producto:
+\begin{enumerate}
+  \item \textbf{Tarea.} SCRUM-19, <<El usuario debe poder vincular tarjetas entre sí mediante hilos visuales>>, hoy finalizada (Figura~\ref{fig:jira}).
+  \item \textbf{Primera versión.} El commit \texttt{46c7320}, del 12 de junio, incorporó la conexión y desconexión de tarjetas en el backend. En agosto se sumó su representación en el lienzo.
+  \item \textbf{Ampliación.} El PR 45, del 13 de noviembre, agregó la etiqueta, la dirección, el grosor y el color, para poder describir cada relación.
+  \item \textbf{Verificación.} Los casos CP-03, CP-04 y CP-05 (Tabla~\ref{tab:resultados_casos}) se ejecutan en GitHub Actions ante cada cambio. Al automatizar el CP-04 se encontró que un hilo hacia una tarjeta inexistente producía un error interno, corregido en el PR 79.
+  \item \textbf{Resultado.} Tras incorporarse a la rama principal, cada cambio se publicó en producción. Los hilos con nombre son además los que utilizan los agentes para relacionar sus memorias (Figura~\ref{fig:tablero_memorias}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/jira-tareas.png}
+  \caption{Tareas finalizadas en Jira, entre ellas la del RF-06}
+  \label{fig:jira}
+\end{figure}
+
+Las tareas se distribuyeron entre los integrantes del equipo de forma equitativa, estableciendo objetivos bimensuales y reuniones semanales de avances. Esta organización le dio al equipo gran flexibilidad de desarrollo y autogestión, permitiendo a cada uno enfocarse en la tarea a mano.
+
+\section{Gestión de riesgos}
+Durante la planificación se identificaron los principales riesgos que podían afectar el desarrollo y el funcionamiento del sistema. La Tabla~\ref{tab:riesgos} resume cada uno de ellos junto con el tratamiento adoptado, que en la mayoría de los casos se incorporó al propio diseño de la solución.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{0.35\textwidth} X}
+    \toprule
+    Riesgo & Tratamiento \\
+    \midrule
+    Cambios o caída de las APIs de terceros & Cada tarjeta muestra su error sin afectar al resto del tablero, y las integraciones del catálogo pueden corregirse desde la aplicación sin desplegar una nueva versión. \\
+    Límites de uso de las APIs externas & El resultado de cada tarjeta se guarda en caché durante el tiempo configurado, de modo que cada API se consulta como máximo una vez por período. \\
+    Filtración de credenciales de los usuarios & Los valores se cifran con AES-GCM por ámbito, nunca se devuelven por la API y las peticiones salientes se realizan con un cliente HTTP que bloquea direcciones internas. \\
+    Límites de los planes gratuitos de Vercel, MongoDB Atlas y Redis Cloud & El sistema puede desplegarse también con Docker, y la migración a AWS se planifica al superar los 500.000 usuarios y se ejecuta antes de alcanzar 1.000.000 (Capítulo~\ref{chap:monetizacion}). \\
+    Disponibilidad del equipo & El trabajo se organizó en iteraciones de dos semanas, con una replanificación al cierre de cada una. \\
+    Cambios en el protocolo MCP, de reciente aparición & El servidor MCP se mantiene separado del backend y consume su API REST, por lo que puede actualizarse de forma independiente. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Riesgos del proyecto y su tratamiento}
+  \label{tab:riesgos}
+\end{table}
