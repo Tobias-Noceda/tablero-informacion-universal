@@ -23,6 +23,7 @@ const TOOLS = [
     "list_pkgs",
     "memories",
     "perceive",
+    "recall",
     "reconsolidate",
     "retrieve",
     "try_request",

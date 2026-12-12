@@ -6,16 +6,18 @@ import * as api from "../modules/api";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    board_id: z.uuid().describe("The memory PKG ID"),
-    memory_id_1: z.uuid().describe("One memory ID"),
-    memory_id_2: z.uuid().describe("Other memory ID"),
+    board_id: id("The memory PKG ID"),
+    memory_id_1: id("One memory ID"),
+    memory_id_2: id("Other memory ID"),
 };
 
 export const metadata: ToolMetadata = {
     name: "dissociate",
     description:
-        "This tool lets you dissociate memories from each other. This tool is counter-productive to your PKG based memory, as you have no reason to just forget something, and your strongest feature is being able to retain details forever. However, the option is here for completition.",
+        "Removes the relation between two memories.",
     annotations: {
         title: "Dissociate two memories",
         readOnlyHint: false,

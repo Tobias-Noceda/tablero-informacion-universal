@@ -1,0 +1,124 @@
+import { afterEach, describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { fakeBackend, type Backend } from "./support/backend.ts";
+
+import recall from "../src/tools/recall.ts";
+import { freeSpot } from "../src/modules/place.ts";
+
+const BOARD = "11111111-1111-4111-8111-111111111111";
+const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+const card = (id: string, text: string, vars = false) => ({
+    id,
+    type: "static_card",
+    title: { text, vars },
+    position: { x: 0, y: 0 },
+});
+
+const board = {
+    id: BOARD,
+    name: "Faro",
+    postits: [
+        card(A, "Equipo de Faro"),
+        card(B, "Primera entrega: 11 de abril"),
+        card(C, "Incidencias abiertas: {{abiertas}}", true),
+    ],
+    strands: [
+        { id: "s", source: B, target: A, arrow: "end", label: "depende de" },
+    ],
+};
+
+const data: Record<string, unknown> = {
+    [A]: { text: "Nadia lleva el backend y Camila el frontend." },
+    [B]: { text: "Se corrió porque Termika tardó en dar la clave." },
+    [C]: { abiertas: 7 },
+};
+
+let backend: Backend | undefined;
+afterEach(() => {
+    backend?.restore();
+    backend = undefined;
+});
+
+function serve() {
+    backend = fakeBackend({
+        "GET /api/v1/boards": {
+            json: [{ id: BOARD, name: "Faro", postits: [], strands: [] }],
+        },
+        [`GET /api/v1/boards/${BOARD}`]: { json: board },
+        "GET /api/v1/post-its/*": (_, path) => ({
+            json: data[path.split("/").pop()!],
+        }),
+    });
+}
+
+describe("recall", () => {
+    it("finds the board by name and shows what matches, with its data and relations", async () => {
+        serve();
+
+        const out = await recall({
+            pkg: "faro",
+            question: "¿Quién lleva el frontend?",
+            limit: 6,
+        });
+
+        assert.match(out, /^Faro: 3 memories\./);
+        const [matching, rest] = out.split("Other memories:");
+        assert.match(matching, new RegExp(`\\[${A}\\] Equipo de Faro`));
+        assert.match(matching, /Camila el frontend/);
+        assert.match(
+            matching,
+            new RegExp(
+                `← "depende de" Primera entrega: 11 de abril \\[${B}\\]`,
+            ),
+        );
+        assert.match(rest, /Incidencias abiertas: 7/);
+    });
+
+    it("matches across accents and word endings", async () => {
+        serve();
+
+        const out = await recall({
+            pkg: BOARD,
+            question: "las entregas",
+            limit: 6,
+        });
+
+        assert.match(out.split("Other memories:")[0], /Primera entrega/);
+    });
+
+    it("lists every title when nothing matches, so no second call is needed", async () => {
+        serve();
+
+        const out = await recall({
+            pkg: "Faro",
+            question: "presupuesto",
+            limit: 6,
+        });
+
+        assert.match(out, /None matches "presupuesto"/);
+        for (const id of [A, B, C]) assert.match(out, new RegExp(id));
+    });
+
+    it("names the PKGs there are when the one asked for does not exist", async () => {
+        serve();
+
+        const out = await recall({ pkg: "Otro", question: "algo", limit: 6 });
+
+        assert.equal(out, 'There is no PKG called "Otro". Yours: Faro.');
+    });
+});
+
+describe("freeSpot", () => {
+    it("takes the first cell no card overlaps", () => {
+        assert.deepEqual(freeSpot([]), { x: 0, y: 0 });
+        assert.deepEqual(freeSpot([{ x: 10, y: 5 }]), { x: 360, y: 0 });
+        assert.deepEqual(
+            freeSpot([0, 360, 720, 1080].map((x) => ({ x, y: 0 }))),
+            { x: 0, y: 160 },
+        );
+    });
+});

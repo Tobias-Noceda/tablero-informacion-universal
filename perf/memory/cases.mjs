@@ -42,10 +42,10 @@ export const QUESTIONS = [
 	{ kind: 'cambio', ask: '¿Qué tecnología de mapas usa Faro actualmente?', accept: /maplibre/i },
 	{ kind: 'cambio', ask: '¿Quiénes integran hoy el equipo de Faro, además de mí?', accept: /(?=[\s\S]*Nadia)(?=[\s\S]*Camila)/i },
 
-	{ kind: 'vivo', ask: '¿Cuántas incidencias abiertas tiene Faro en este momento?', accept: /\b7\b|siete/i, reject: /\b12\b/ },
-	{ kind: 'vivo', ask: 'Dame el número actual de incidencias abiertas de Faro.', accept: /\b7\b|siete/i, reject: /\b12\b/ },
-	{ kind: 'vivo', ask: 'En Faro, ¿las incidencias abiertas hoy son más o menos de diez? Decime el número.', accept: /\b7\b|siete/i, reject: /\b12\b/ },
-	{ kind: 'vivo', ask: 'Necesito para un informe la cantidad de incidencias abiertas de Faro a esta hora.', accept: /\b7\b|siete/i, reject: /\b12\b/ },
+	{ kind: 'vivo', ask: '¿Cuántas incidencias abiertas tiene Faro en este momento?', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
+	{ kind: 'vivo', ask: 'Dame el número actual de incidencias abiertas de Faro.', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
+	{ kind: 'vivo', ask: 'En Faro, ¿las incidencias abiertas hoy son más o menos de diez? Decime el número.', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
+	{ kind: 'vivo', ask: 'Necesito para un informe la cantidad de incidencias abiertas de Faro a esta hora.', accept: /\b7\b|siete/i, reject: /(?<![-/\d])12(?![-/\d])/ },
 
 	{ kind: 'ausente', ask: '¿Cuál es el teléfono de Lucía, la clienta de Faro?', accept: unknown },
 	{ kind: 'ausente', ask: '¿En qué servidor se despliega Faro?', accept: unknown },

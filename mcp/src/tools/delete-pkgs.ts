@@ -4,14 +4,16 @@ import * as api from "../modules/api";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    id: z.uuid().describe("The memory PKG ID"),
+    id: id("The memory PKG ID"),
 };
 
 export const metadata: ToolMetadata = {
     name: "delete_pkg",
     description:
-        "This tool provides you a way to delete personal knowledge graph, or PKG.",
+        "Deletes a PKG and its memories.",
     annotations: {
         title: "Delete a personal knowledge graphs you have access to",
         readOnlyHint: false,

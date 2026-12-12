@@ -6,8 +6,10 @@ import * as api from "../modules/api";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    id: z.uuid().describe("The memory ID"),
+    id: id("The memory ID"),
     title: z
         .string()
         .trim()
@@ -25,7 +27,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "reconsolidate",
     description:
-        "This tool lets you update a text memory. You should reconsolidate anything important for your task to be able to retrieve it later. Each memory should be concise, detailed and specific. Bigger concepts should be splited in smaller interconected memories.",
+        "Updates a text memory. When something changed, correct its memory instead of saving another.",
     annotations: {
         title: "Reconsolidate a memory",
         readOnlyHint: false,

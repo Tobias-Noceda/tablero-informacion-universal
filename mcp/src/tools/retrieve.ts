@@ -9,15 +9,17 @@ import { relation } from "../modules/strands";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    board_id: z.uuid().describe("The memory PKG ID"),
-    postit_id: z.uuid().describe("The memory ID"),
+    board_id: id("The memory PKG ID"),
+    postit_id: id("The memory ID"),
 };
 
 export const metadata: ToolMetadata = {
     name: "retrieve",
     description:
-        "This tool lets you retrieve a specific memory, with all the details and variables populated. At retrieval, related memories will be reactivated, in order to help remembering other important details that may be required. A live memory (one that reads an API) also says how it reads: its method, address, query string, headers, body and the jq expression or CSS selector behind each value, with credentials only as $NAME. Each related memory starts with how it relates to this one: → this memory points to it, ← it points to this memory, ↔ both ways, — undirected, followed by the relation's label when it has one. Memories may be refreshed from time to time, as to always have the updated details, in particular for memories with variables that may change frequently.",
+        "Gets one memory in full: its current data, how a live memory reads its source (credentials only as $NAME), and its related memories. A relation reads → this memory points to it, ← it points here, ↔ both ways, — undirected, then its label.",
     annotations: {
         title: "Retrieve a memory",
         readOnlyHint: true,

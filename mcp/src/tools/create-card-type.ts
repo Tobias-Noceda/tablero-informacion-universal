@@ -11,17 +11,14 @@ import {
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 const fields = z
     .record(z.string().trim().min(1), z.string())
     .refine((map) => Object.keys(map).length <= 20, "At most 20 entries");
 
 export const schema = {
-    board_id: z
-        .uuid()
-        .optional()
-        .describe(
-            "The board (PKG) the card type is for, usable by everyone on it. Leave it out for a card type of the person's own, usable on any board they edit",
-        ),
+    board_id: id("The board (PKG) the card type is for, usable by everyone on it. Leave it out for a card type of the person's own, usable on any board they edit").optional(),
     name: z
         .string()
         .trim()
@@ -137,7 +134,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "create_card_type",
     description:
-        "This tool lets you set up a card type for the person: a ready-made card for an API you know, which they then add from the board's cards sidebar filling in only its fields. Use a credential field for any API key or token, so each person picks their own stored credential: never write a secret in the card type. Try the request first with try_request to get the jq expressions right. Card types only make GET requests. Tell the person the card type is ready and what it will ask them for.",
+        "Sets up a card type: a ready-made card for an API that the person adds from the cards sidebar, filling in only its fields. Use a credential field for any key or token, never a secret in the card type. Try the request with try_request first. GET only. Tell the person what it will ask them for.",
     annotations: {
         title: "Set up a card type",
         readOnlyHint: false,

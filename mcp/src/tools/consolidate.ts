@@ -3,26 +3,30 @@ import type { BoardPostIt } from "../types/api";
 import type { ToolMetadata, InferSchema } from "xmcp";
 
 import * as api from "../modules/api";
+import { placeOn } from "../modules/place";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    board_id: z.uuid().describe("The memory PKG ID"),
+    board_id: id("The memory PKG ID"),
     title: z.string().trim().min(1).max(128).describe("The memory title"),
     description: z.string().trim().min(1).describe("The memory description, which may be basic Markdown (headings, bold, italic, lists, images)"),
-    relevant: z.array(z.uuid()).describe("Related memories to this memory"),
+    relevant: z.array(id("A memory ID")).describe("Related memories to this memory"),
     position: z
         .object({
             x: z.number().describe("X coordinate"),
             y: z.number().describe("Y coordinate"),
         })
-        .describe("The memory position"),
+        .optional()
+        .describe("Where to put it, in pixels; leave it out to place it next to the others"),
 };
 
 export const metadata: ToolMetadata = {
     name: "consolidate",
     description:
-        "This tool lets you save a text memory, with connections to other relevant memories. You should preserve anything important for your task to be able to retrieve it later. Each memory should be concise, detailed and specific. Bigger concepts should be splited in smaller interconected memories. You must provide a spacial position, in pixels, for the memory in the board, so make an educated guess. Try to save similar memories close to each other, but positioning is purely visual for the user.",
+        "Saves a text memory, related to others. Keep each memory short and specific, and split big topics. Leave position out to place it next to the others.",
     annotations: {
         title: "Consolidate a memory",
         readOnlyHint: false,
@@ -49,7 +53,7 @@ export default async function ({
 
     const postit = (await res.json()) as BoardPostIt;
 
-    await api.patch(`/v1/post-its/${postit.id}/position`, position);
+    await api.patch(`/v1/post-its/${postit.id}/position`, await placeOn(board_id, position));
 
     const promises = relevant.map((target) =>
         api.post(`/v1/boards/${board_id}/strands`, {

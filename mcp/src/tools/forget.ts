@@ -4,14 +4,16 @@ import * as api from "../modules/api";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    id: z.uuid().describe("The memory ID"),
+    id: id("The memory ID"),
 };
 
 export const metadata: ToolMetadata = {
     name: "forget",
     description:
-        "This tool provides you a way to forget old, unnecesary or outdated memories. Irrelevant memories that don't add to your knowledge will impact on your performance to actually remebering important things, hence why it's reasonable to purge old details from time to time. However, don't over do it, as sometimes it's good to remember for some extra time some other details.",
+        "Deletes a memory that is wrong or no longer useful.",
     annotations: {
         title: "Forget a memory from a personal knowledge graph",
         readOnlyHint: false,

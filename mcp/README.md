@@ -6,14 +6,21 @@ An [xmcp](https://xmcp.dev) server (Streamable HTTP, `/mcp`) that lets an agent 
 |---|---|
 | `list_pkgs` | Every board the user can see (`id - organization - name`) |
 | `create_pkg` / `delete_pkg` | Create or delete a board |
-| `memories` | The post-its of one board (`id - (x; y) - title`) |
+| `recall` | Answers from memory in one call: finds the post-its of a board (by name or id) that match a question, with their data and relations, and lists the titles of the rest |
+| `memories` | The post-its of one board (`id - title`) |
 | `retrieve` | One post-it: its title, its data, how it reads when it is a live memory (method, address, query string, headers, body and the expression behind each value, credentials only as `$NAME`) and the post-its connected to it, each with the relation's direction (`→` `←` `↔` `—`) and label |
-| `consolidate` | Save a text memory (a `static_card`) at a position, connected to related ones |
+| `consolidate` | Save a text memory (a `static_card`), connected to related ones; without a position it takes the first free cell of a grid, so memories never overlap |
 | `perceive` | Save a live memory: a card with its own GET or POST request (an http(s) address, a POST's JSON `body` of at most 16 KB, `json` read with jq or `html` read with CSS selectors, optional headers and query parameters, a refresh rate) that reads the address once and answers what it read; a read that fails keeps nothing. A header, query or body value written as `$NAME` uses the board credential of that name, so secrets never go through the agent |
 | `reconsolidate` | Change a memory's title or text |
 | `associate` | Connect a memory to others, optionally with a label and a direction; an existing connection is updated, never duplicated |
 | `dissociate` | Remove the connection between two memories |
 | `forget` | Delete a memory |
+
+## Keeping it small
+
+The name, description and parameters of every tool reach the agent on every turn, and each turn re-reads everything before it. So descriptions are short, ids are checked in code instead of declared as a pattern (`src/modules/fields.ts`: the pattern would travel with every id field), and `recall` answers a question in one call instead of listing, then reading. `test/tool-size.test.ts` fails when the definitions together pass their budget.
+
+Measured with `perf/memory` (Claude Haiku 5.5, 216 answers): the definitions went from 27,100 to 20,400 characters, and an answer from memory from 4 turns and 48,400 input tokens to 2 turns and 18,000, with the same right answers (65 and 67 of 72).
 
 Every request needs `Authorization: Bearer <token>`. The server forwards it unchanged to the backend, which decides what the caller may see. Nothing is stored here. For how this could grow into OAuth for non-technical users, see `AUTH.md`.
 

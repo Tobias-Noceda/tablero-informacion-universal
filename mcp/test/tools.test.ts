@@ -144,7 +144,7 @@ describe("memories", () => {
 
         const out = await memories({ id: BOARD });
 
-        assert.equal(out, `${A} - (1; 2) - Plain\n${B} - (3; 4) - Price: 42`);
+        assert.equal(out, `${A} - Plain\n${B} - Price: 42`);
     });
 });
 
@@ -360,7 +360,7 @@ describe("retrieve", () => {
         assert.match(out, /Data: \{"usd":"90000"\}/);
         assert.match(out, /https:\/\/api\.example\.com\/price/);
         assert.match(out, /\$KEY/);
-        assert.match(out, new RegExp(`→ "funds" ${B} - \\(0; 0\\) - Wallet`));
+        assert.match(out, new RegExp(`→ "funds" ${B} - Wallet`));
         assert.doesNotMatch(out, /Unrelated/);
     });
 
