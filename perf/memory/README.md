@@ -29,4 +29,4 @@ OUT=result.json node run.mjs summary
 CONDITION="con tablero" MATCH="fecha vigente" node run.mjs ask 3   # one question, one condition
 ```
 
-`MODEL` (default `claude-haiku-5-5`) and `MCP_URL` (default `http://localhost/mcp`) change the model and the server. Read the wrong answers by hand: the checks are patterns.
+`MODEL` (default `claude-haiku-5-5`) and `MCP_URL` (default `http://localhost/mcp`) change the model and the server, and `MCP_TOOLS=memory` asks the server for the memory tools only. Read the wrong answers by hand: the checks are patterns.

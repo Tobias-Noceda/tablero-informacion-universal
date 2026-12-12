@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SESSIONS, QUESTIONS, correct } from './cases.mjs';
 
-const { MCP_URL = 'http://localhost/mcp', TOKEN, MODEL = 'claude-haiku-5-5', OUT = 'result.json', CONDITION, MATCH = '' } = process.env;
+const { MCP_URL = 'http://localhost/mcp', TOKEN, MODEL = 'claude-haiku-5-5', OUT = 'result.json', CONDITION, MATCH = '', MCP_TOOLS } = process.env;
 const [, , phase, arg] = process.argv;
 const cwd = mkdtempSync(path.join(tmpdir(), 'memory-'));
 const mcpConfig = path.join(cwd, 'mcp.json');
-writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { tiu: { type: 'http', url: MCP_URL, headers: { Authorization: `Bearer ${TOKEN}` } } } }));
+writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { tiu: { type: 'http', url: MCP_URL, headers: { Authorization: `Bearer ${TOKEN}`, ...(MCP_TOOLS && { 'X-MCP-Tools': MCP_TOOLS }) } } } }));
 
 const BASE = 'Sos el asistente de trabajo de una persona. Respondé en español, en una o dos oraciones. Si no tenés la información, decí "No lo sé" y no la inventes.';
 const WITH_TOOLS = ' Tus memorias están en un grafo de conocimiento personal llamado "Faro", al que accedés con las herramientas.';

@@ -18,9 +18,16 @@ An [xmcp](https://xmcp.dev) server (Streamable HTTP, `/mcp`) that lets an agent 
 
 ## Keeping it small
 
-The name, description and parameters of every tool reach the agent on every turn, and each turn re-reads everything before it. So descriptions are short, ids are checked in code instead of declared as a pattern (`src/modules/fields.ts`: the pattern would travel with every id field), and `recall` answers a question in one call instead of listing, then reading. `test/tool-size.test.ts` fails when the definitions together pass their budget.
+The name, description and parameters of every tool reach the agent on every turn, and each turn re-reads everything before it. So descriptions are short, ids are checked in code instead of declared as a pattern (`src/modules/fields.ts`: the pattern would travel with every id field), and `recall` answers a question in one call instead of listing, then reading. `test/tool-size.test.ts` fails when the definitions together pass their budget. The listing also drops the `$schema` xmcp repeats on every parameter (`src/middleware.ts`), and a client that sends `X-MCP-Tools: memory` gets only the memory tools: the card type tools are the heaviest and a memory agent never uses them. They still answer when called.
 
-Measured with `perf/memory` (Claude Haiku 5.5, 216 answers): the definitions went from 27,100 to 20,400 characters, and an answer from memory from 4 turns and 48,400 input tokens to 2 turns and 18,000, with the same right answers (65 and 67 of 72).
+Measured with `perf/memory` (Claude Haiku 5.5, 216 answers each):
+
+| | Definitions | Turns | Input tokens per answer | Right answers |
+|---|---|---|---|---|
+| Before | 27,100 characters | 4 | 48,400 | 65 of 72 |
+| `recall`, shorter descriptions | 20,400 | 2 | 18,000 | 67 of 72 |
+| No repeated `$schema` (all tools) | 17,100 | | | |
+| `X-MCP-Tools: memory` | 10,800 | 2 | 11,000 | 69 of 72 |
 
 Every request needs `Authorization: Bearer <token>`. The server forwards it unchanged to the backend, which decides what the caller may see. Nothing is stored here. For how this could grow into OAuth for non-technical users, see `AUTH.md`.
 
@@ -40,7 +47,8 @@ Besides memories, an agent can set up **card types** (post-it templates) for its
    ```bash
    claude mcp add --transport http tiu http://localhost/mcp --header "Authorization: Bearer tiu_pat_…"
    ```
-   or any client that takes JSON:
+   Add `--header "X-MCP-Tools: memory"` for an agent that only keeps memories (see below).
+   Or any client that takes JSON:
    ```json
    { "mcpServers": { "tiu": { "url": "http://localhost/mcp", "headers": { "Authorization": "Bearer tiu_pat_…" } } } }
    ```

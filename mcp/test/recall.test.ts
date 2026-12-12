@@ -122,3 +122,72 @@ describe("freeSpot", () => {
         );
     });
 });
+
+describe("recall and live memories", () => {
+    it("runs a live memory only when its title is on the question", async () => {
+        const live = {
+            ...card(C, "Incidencias abiertas: {{abiertas}}", true),
+            type: "",
+        };
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { ...board, postits: [board.postits[0], live] },
+            },
+            "GET /api/v1/post-its/*": (_, path) => ({
+                json: data[path.split("/").pop()!],
+            }),
+        });
+
+        const unrelated = await recall({
+            pkg: BOARD,
+            question: "¿Quién lleva el frontend?",
+            limit: 6,
+        });
+        assert.equal(backend.to(`GET /api/v1/post-its/${C}`).length, 0);
+        assert.match(unrelated, /Incidencias abiertas: \{\{abiertas\}\}/);
+
+        const asked = await recall({
+            pkg: BOARD,
+            question: "¿Cuántas incidencias hay?",
+            limit: 6,
+        });
+        assert.equal(backend.to(`GET /api/v1/post-its/${C}`).length, 1);
+        assert.match(asked, /Incidencias abiertas: 7/);
+    });
+
+    it("does not match a memory for carrying the PKG's name", async () => {
+        serve();
+
+        const out = await recall({
+            pkg: "Faro",
+            question: "¿Qué hay de Faro y el presupuesto?",
+            limit: 6,
+        });
+
+        assert.match(out, /None matches/);
+    });
+
+    it("lists at most 30 other titles and says how many are left", async () => {
+        const many = Array.from({ length: 40 }, (_, i) =>
+            card(
+                `dddddddd-dddd-4ddd-8ddd-${String(i).padStart(12, "0")}`,
+                `Nota ${i}`,
+            ),
+        );
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { ...board, postits: many, strands: [] },
+            },
+            "GET /api/v1/post-its/*": { json: { text: "nada" } },
+        });
+
+        const out = await recall({
+            pkg: BOARD,
+            question: "presupuesto",
+            limit: 6,
+        });
+
+        assert.equal(out.match(/\] Nota /g)?.length, 30);
+        assert.match(out, /10 more not listed/);
+    });
+});

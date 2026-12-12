@@ -27,7 +27,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "recall",
     description:
-        "Answers from memory in one call: finds the memories of a PKG that match a question, with their current data and relations, and lists the titles of the rest. Use it first when asked about something you may have saved.",
+        "Answers from memory in one call: finds the memories of a PKG that match a question, with their current data and relations, and lists the titles of the rest. Use it first when asked about something you may have saved. A PKG is only where memories are kept: the answer is in its memories, never the PKG itself.",
     annotations: {
         title: "Recall memories",
         readOnlyHint: true,
@@ -36,6 +36,10 @@ export const metadata: ToolMetadata = {
         openWorldHint: true,
     },
 };
+
+// How many titles of memories that do not match are listed, so a big PKG
+// does not flood the agent's context.
+const OTHERS_LISTED = 30;
 
 // Words too common to tell memories apart, in Spanish and English.
 const COMMON = new Set(
@@ -89,13 +93,26 @@ export default async function ({
     const board = await boardFor(pkg);
     if (typeof board === "string") return board;
 
-    const asked = new Set(stems(question));
+    // The PKG's own name says nothing about which memory answers.
+    const named = new Set(stems(board.name));
+    const asked = new Set(stems(question).filter((word) => !named.has(word)));
+    const matches = (text: string) =>
+        stems(text).filter((word) => asked.has(word)).length;
+
     const memories = await Promise.all(
         board.postits.map(async (postit: BoardPostIt) => {
-            const data = await dataOf(postit.id).catch(() => null);
-            const title = await titleOf(postit, data ?? undefined);
-            const words = stems(`${title} ${valuesOf(data)}`);
-            const score = words.filter((word) => asked.has(word)).length;
+            // A note's text costs nothing to read. A live memory runs its
+            // request, so it runs only when its title is on the question.
+            const live = postit.type !== "static_card";
+            const data =
+                live && !matches(postit.title.text)
+                    ? null
+                    : await dataOf(postit.id).catch(() => null);
+            const title =
+                live && !data
+                    ? postit.title.text
+                    : await titleOf(postit, data ?? undefined);
+            const score = matches(`${title} ${valuesOf(data)}`);
             return { postit, data, title, score };
         }),
     );
@@ -128,9 +145,11 @@ export default async function ({
         ].join("\n");
     });
 
-    const rest = memories
-        .filter((m) => !shown.has(m.postit.id))
+    const others = memories.filter((m) => !shown.has(m.postit.id));
+    const rest = others
+        .slice(0, OTHERS_LISTED)
         .map((m) => `[${m.postit.id}] ${m.title}`);
+    const unlisted = others.length - rest.length;
 
     return [
         `${board.name}: ${board.postits.length} memories.`,
@@ -138,6 +157,9 @@ export default async function ({
             ? `Matching "${question}":\n${blocks.join("\n")}`
             : `None matches "${question}"; check the titles below.`,
         rest.length ? `Other memories:\n${rest.join("\n")}` : "",
+        unlisted
+            ? `${unlisted} more not listed: ask again with other words, or use memories.`
+            : "",
     ]
         .filter(Boolean)
         .join("\n\n");
