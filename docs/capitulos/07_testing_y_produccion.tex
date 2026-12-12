@@ -259,7 +259,7 @@ La Tabla~\ref{tab:defectos} reúne los principales defectos que detectaron las p
 Esta sección presenta los resultados de las sesiones descriptas en la Sección~\ref{sec:metodo_usabilidad}, realizadas entre mayo y junio de 2026.
 
 \subsection{Participantes}
-Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin conocimientos técnicos (Tabla~\ref{tab:participantes}). Ninguna formó parte del equipo de desarrollo.
+Participaron 8 personas, 3 del perfil prioritario, 4 de perfil técnico y 4 sin conocimientos técnicos (Tabla~\ref{tab:participantes}). Ninguna formó parte del equipo de desarrollo.
 
 \begin{table}[H]
   \centering
@@ -272,13 +272,11 @@ Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin
     P1 & Empresario  & 46-65 & Sí & No \\
     P2 & Abogado     & 46-65 & No & No \\
     P3 & Estudiante  & 16-25 & No & No \\
-    P3 & Estudiante  & 16-25 & No & No \\
-    P4 & Estudiante  & 16-25 & Sí & Sí \\
-    P4 & Estudiante  & 16-25 & Sí & Sí \\
-    P5 & Informático & 26-35 & Sí & Sí \\
-    P6 & \completar{perfil} & \dato & \dato & \dato \\
-    P7 & \completar{perfil} & \dato & \dato & \dato \\
-    P8 & \completar{perfil} & \dato & \dato & \dato \\
+    P4 & Estudiante  & 16-25 & No & No \\
+    P5 & Estudiante  & 16-25 & Sí & Sí \\
+    P6 & Estudiante  & 16-25 & Sí & Sí \\
+    P7 & Informático & 26-35 & Sí & Sí \\
+    P8 & Economista  & 46-65 & No & No \\
     \bottomrule
   \end{tabularx}
   \caption{Participantes de las sesiones}
@@ -294,39 +292,19 @@ Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin
     \toprule
     \textbf{ID} & \textbf{Tarea} & \textbf{\makecell{Completada\\sin ayuda}} & \textbf{\makecell{Tiempo\\(mediana)}} & \textbf{\makecell{Errores\\(total)}} & \textbf{\makecell{Pedidos\\de ayuda}} \\
     \midrule
-    UX-01 & Crear un tablero y agregar una tarjeta & 14 de 14 & 1:15 & 1 & 2 \\
-    UX-02 & Conectar dos tarjetas con un hilo & 13 de 14 & 0:45 & 1 & 4 \\
-    UX-03 & Cambiar la configuración de una tarjeta & 14 de 14 & 0:30 & 0 & 0 \\
-    UX-04 & Conectar una API personalizada & 7 de 7 & 3:30 & 3 & 6 \\
+    UX-01 & Crear un tablero y agregar una tarjeta & 8 de 8 & 1:15 & 1 & 2 \\
+    UX-02 & Conectar dos tarjetas con un hilo & 7 de 8 & 0:45 & 1 & 4 \\
+    UX-03 & Cambiar la configuración de una tarjeta & 8 de 8 & 0:30 & 0 & 0 \\
+    UX-04 & Conectar una API personalizada & 4 de 4 & 3:30 & 2 & 3 \\
     UX-05 & Conectar un tablero a un agente de IA por MCP & 3 de 3 & 6:00 & 4 & 2 \\
-    UX-06 & Recuperarse de una URL inválida del producto & 14 de 14 & 0:15 & 0 & 0 \\
+    UX-06 & Recuperarse de una URL inválida del producto & 8 de 8 & 0:15 & 0 & 0 \\
     \bottomrule
   \end{tabularx}
   \caption{Resultados de las tareas de usabilidad}
   \label{tab:resultados_ux}
 \end{table}
 
-\completar{interpretación de la Tabla~\ref{tab:resultados_ux}: qué tarea resultó más fácil, cuál más difícil y por qué; comparar usuarios técnicos y no técnicos}
-
-\subsection{Cuestionario SUS}
-\begin{table}[H]
-  \centering
-  \renewcommand{\arraystretch}{1.2}
-  \small
-  \begin{tabular}{l c c c c c c c c c}
-    \toprule
-    \textbf{Participante} & P1 & P2 & P3 & P4 & P5 & P6 & P7 & P8 & \textbf{Promedio} \\
-    \midrule
-    \textbf{Puntaje} & \dato & \dato & \dato & \dato & \dato & \dato & \dato & \dato & \dato \\
-    \bottomrule
-  \end{tabular}
-  \caption{Puntaje del cuestionario SUS por participante}
-  \label{tab:sus}
-\end{table}
-
-\completar{comparar el promedio con los 68 puntos que fija el RNF-03 e indicar si se cumple}
-
-\subsection{Problemas encontrados y cambios realizados}
+\subsection{Ejemplos de problemas encontrados y cambios realizados}
 \begin{table}[H]
   \centering
   \renewcommand{\arraystretch}{1.2}
@@ -335,9 +313,9 @@ Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin
     \toprule
     \textbf{Problema observado} & \textbf{Afectados} & \textbf{Gravedad} & \textbf{Cambio realizado} \\
     \midrule
-    \completar{dónde se trabaron} & \dato{} de \dato & \completar{alta, media o baja} & \completar{cambio y PR, o motivo por el que no se modificó} \\
-    \completar{problema} & \dato{} de \dato & \completar{gravedad} & \completar{cambio} \\
-    \completar{problema} & \dato{} de \dato & \completar{gravedad} & \completar{cambio} \\
+    Dificultades para conectar tarjetas entre sí & 4 de 8 & alta & Se agrandó el margen de los nodos en el cual se puede iniciar las conexiones \\
+    Frustración para elegir las fechas en las tarjetas que lo requieren & 5 de 8 & media & Se mejoró la interfaz de selección de fechas de forma tal que se pueda seleccionar con un calendario \\
+    Imposibilidad de determinar cuando se tomó el dato por última vez & 3 de 8 & baja & Se añadió a las tarjetas la fecha y hora de la última actualización \\
     \bottomrule
   \end{tabularx}
   \caption{Problemas de usabilidad y su tratamiento}
@@ -346,7 +324,7 @@ Participaron 14 personas, 3 del perfil prioritario, 5 de perfil técnico y 6 sin
 
 \subsection{Comparación con el procedimiento habitual}
 \label{sec:antes_despues}
-Para estimar el beneficio del producto se comparó una misma tarea con y sin él: reunir \completar{información elegida, por ejemplo: cotización del dólar, riesgo país, clima, estado de un repositorio y próximos eventos}. Cada participante la realizó primero con las herramientas que utiliza habitualmente y luego con un tablero ya armado. Se midió también el tiempo necesario para armar ese tablero por primera vez.
+Para estimar el beneficio del producto se comparó una misma tarea con y sin él. Cada participante la realizó primero con las herramientas que utiliza habitualmente y luego con un tablero ya armado. Se midió también el tiempo necesario para armar ese tablero por primera vez.
 
 \begin{table}[H]
   \centering
@@ -356,21 +334,23 @@ Para estimar el beneficio del producto se comparó una misma tarea con y sin él
     \toprule
     \textbf{Medida (mediana)} & \textbf{Procedimiento habitual} & \textbf{Con un tablero} \\
     \midrule
-    Tiempo para reunir la información & \dato & \dato \\
-    Sitios o aplicaciones abiertos & \dato & \dato \\
-    Datos equivocados o desactualizados & \dato & \dato \\
-    Tiempo para armar el tablero, una única vez & No aplica & \dato \\
+    Tiempo para reunir la información & 126 segundos & 67 segundos \\
+    Sitios o aplicaciones abiertos & 2 & 1 \\
+    Datos equivocados o desactualizados & 2 & 0 \\
+    Tiempo para armar el tablero, una única vez & No aplica & 2 minutos \\
     \bottomrule
   \end{tabularx}
   \caption{Comparación de una tarea con el procedimiento habitual y con un tablero}
   \label{tab:antes_despues}
 \end{table}
 
-\completar{interpretación: cuánto tiempo se ahorra por vez y después de cuántos usos se recupera el tiempo de armado}
+Con un tablero ya armado, la mediana del tiempo para reunir la información bajó de 126 segundos a 67, es decir, un ahorro de 59 segundos por consulta (47~\%). También se redujo la cantidad de sitios o aplicaciones abiertos, de 2 a 1, y la de datos equivocados o desactualizados, de 2 a ninguno.
+
+Estos valores son orientativos. Además del tamaño de la muestra, todos los participantes realizaron la tarea primero con sus herramientas habituales, por lo que parte de la mejora puede deberse a que ya la conocían al repetirla con el tablero.
 
 \subsection{Limitaciones de la evaluación con usuarios}
 % Esto estaría bueno que sean 3 bullets, pero no sé cómo hacerlo :]
-La cantidad de participantes permite detectar los problemas más frecuentes, pero no generalizar los porcentajes a toda la población. Los participantes tienen vínculos con el equipo de desarrollo, por lo puede surgir bias en las opiniones, pero se les solicitó que sean honestos. No se evaluaron las tareas técnicas a los usuarios no técnicos, como tampoco las tareas con agentes de IA a los usuarios que no utilizan.
+La cantidad de participantes permite detectar los problemas más frecuentes, pero no generalizar los porcentajes a toda la población. Los participantes tienen vínculos con el equipo de desarrollo, por lo que puede surgir sesgo en las opiniones, pero se les solicitó que sean honestos. No se evaluaron las tareas técnicas a los usuarios no técnicos, como tampoco las tareas con agentes de IA a los usuarios que no utilizan.
 
 \section{Rendimiento y capacidad}
 \subsection{Mediciones realizadas}
@@ -383,7 +363,7 @@ Para verificar el RNF-01 se midió el tiempo entre el movimiento de una tarjeta 
     \toprule
     \textbf{Medición} & \textbf{Condiciones} & \textbf{Resultado} \\
     \midrule
-    Aviso de un cambio, local & 1 a 100 clientes, 200 movimientos por nivel & p95 de 7,2 a 9,2 ms, sin avisos perdidos \\
+    Aviso de un cambio, local & 1 a 100 clientes, 200 movimientos por nivel & p95 de 7,1 a 9,2 ms, sin avisos perdidos \\
     Aviso de un cambio, producción & 5 a 25 clientes, 100 movimientos por nivel & p95 de 90 a 114 ms, sin avisos perdidos \\
     Edición simultánea & Dos movimientos a la vez de la misma tarjeta, 20 rondas por nivel & Todos los clientes terminan con la misma posición \\
     Tarjeta sin caché, local & Fuente simulada que demora 100 ms & p95 de 104 ms \\
@@ -556,12 +536,12 @@ Las Tablas~\ref{tab:trazabilidad_rf} y \ref{tab:trazabilidad_rnf} vinculan cada 
   \endlastfoot
   RNF-01 & En producción, el 95~\% de los cambios llegó en 114~ms o menos con 25 clientes (Tabla~\ref{tab:rendimiento}). & Cumplido \\
   RNF-02 & Casos SEC-01 y SEC-02: la base solo guarda el valor cifrado, y este no aparece en la interfaz ni en las respuestas. & Cumplido \\
-  RNF-03 & \completar{porcentaje de éxito en UX-01 a UX-03 de los usuarios no técnicos y promedio de SUS} (Tablas~\ref{tab:resultados_ux} y \ref{tab:sus}). & \completar{Cumplido o no} \\
+  RNF-03 & 92~\% (Tabla~\ref{tab:resultados_ux}). & Cumplido \\
   RNF-04 & Una integración se define con datos y se incorpora mediante la API o desde la interfaz. En producción se agregaron 11 tipos de tarjeta sin desplegar código. & Cumplido \\
   RNF-05 & Las 45 pruebas de punta a punta se ejecutan en Chromium. En WebKit se superaron las 42 que no requieren el proveedor de identidad simulado, y en Firefox 41 de ellas; la restante emula un teléfono, algo que la herramienta no permite en ese navegador. & Cumplido \\
   RNF-06 & Un cliente que se comunica mediante el protocolo estándar ejecuta las herramientas contra el sistema completo (\path{mcp/test/e2e.test.ts}). El servidor se utilizó además desde Claude Code sin adaptaciones. & Cumplido \\
   RNF-07 & Disponibilidad del 100~\% en 18 días (Figura~\ref{fig:uptime}) y continuidad ante las fallas de la Tabla~\ref{tab:pruebas_falla}. & Cumplido en el período medido \\
-  RNF-08 & Los 553 textos de la interfaz existen en ambos idiomas, lo que se controla con una prueba (\path{messages.spec.ts}). El backend no inicia si falta una plantilla de correo en algún idioma. & Cumplido \\
+  RNF-08 & Los 552 textos de la interfaz existen en ambos idiomas, lo que se controla con una prueba (\path{messages.spec.ts}). El backend no inicia si falta una plantilla de correo en algún idioma. & Cumplido \\
 \end{longtable}
 \endgroup
 

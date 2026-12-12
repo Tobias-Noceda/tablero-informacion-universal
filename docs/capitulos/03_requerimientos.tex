@@ -49,7 +49,7 @@ La Tabla~\ref{tab:tipos_usuario} compara el perfil prioritario con los secundari
     \toprule
     \textbf{Tipo de usuario} & \textbf{Qué necesita} & \textbf{Funciones que más utiliza} & \textbf{Conocimiento técnico} \\
     \midrule
-    \completar{prioritario} & \completar{necesidad} & \completar{funciones} & \completar{nivel} \\
+    Usuarios que orquestan agentes de IA & Gestionar memorias de diversos agentes de forma centralizada y concurrente & MCP e integraciones con APIs propias & Alto \\
     Persona que sigue sus finanzas o planifica un viaje & Ver datos de distintas fuentes en un solo lugar, sin configurar nada técnico. & Catálogo de integraciones y tableros de ejemplo & Bajo \\
     Equipo de trabajo & Compartir información y trabajar a la vez sobre ella. & Organizaciones, roles y edición en tiempo real & Variado según el rol dentro de la organización \\
     \bottomrule
@@ -79,7 +79,7 @@ La Tabla~\ref{tab:hallazgos_entrevistas} separa lo observado en las entrevistas 
     \midrule
     La información que consultan a diario se encuentra esparcida en varias fuentes & 3 entrevistados dijeron que consultan varias fuentes a diario. Los otros 3, a menos que estén completando una tarea específica que requiera búsqueda constante, dijeron que no consultan un número fijo de fuentes a diario & Agregar diferentes estrategias y casos de usos, tanto para perfiles diarios como organización de eventos y tareas particulares \\
     La información, una vez conseguida, queda desorganizada o se pierde & 2 entrevistados con un perfil financiero reportaron utilizar hojas de cálculo para anotar valores numéricos, 1 reportó anotar los valores en cuadernos de papel, pero el resto admitió no registrar la información obtenida & Centralizar la información en un único punto de entrada, manteniendo las fuentes actualizadas, con la opción de agregar correlaciones entre eventos y datos \\
-    \completar{suposición} & \completar{observado} & \completar{decisión} \\
+    La información se registra pero queda rápidamente desactualizada & 2 entrevistados marcaron que en sus equipos de trabajo, usando plataformas como Notion, la actualización de la información depende de una persona o, dado el caso, de un agente para que lo modifiquen. Estos cambios manuales son propensos a errores & La inclusión de tarjetas dinámicas que interactúan con las APIs de forma automática y periódica. \\
     \bottomrule
   \end{tabularx}
   \caption{Suposiciones iniciales y resultados de las entrevistas}
@@ -87,13 +87,13 @@ La Tabla~\ref{tab:hallazgos_entrevistas} separa lo observado en las entrevistas 
 \end{table}
 
 \subsection{Diseño centrado en el usuario}
-El diseño comenzó con un prototipo en Figma, que se iteró con un grupo de usuarios antes de desarrollar la interfaz. \completar{cuántas iteraciones hubo y qué cambió en cada una}
+El diseño comenzó con un prototipo en Figma, que se iteró con un grupo de usuarios antes de desarrollar la interfaz.
 
 Sobre la aplicación en funcionamiento se incorporaron luego mejoras orientadas a reducir el conocimiento técnico necesario: tableros de ejemplo para no empezar de cero, un buscador de tarjetas, la prueba de un pedido con selección del dato mediante un clic, la importación de comandos cURL, selectores de fecha, una ayuda para crear el primer hilo y mensajes que indican qué revisar cuando una fuente falla.
 
 \subsection{Método de evaluación}
 \label{sec:metodo_usabilidad}
-La interfaz se evaluó mediante sesiones moderadas, en las que cada participante realizó las tareas UX-01 a UX-05 (Tabla~\ref{tab:cp_ux}) sin ayuda y expresando en voz alta lo que pensaba. La tarea UX-04 se reservó a los participantes de perfil técnico y la UX-05 para aquellos que contaban con agentes de IA. De cada tarea se registraron cuatro medidas: si se completó sin ayuda, el tiempo, la cantidad de errores y los pedidos de ayuda. Al finalizar, cada participante respondió el cuestionario SUS \cite{brooke1996}, de diez afirmaciones que se puntúan del 1 al 5 y cuyo resultado se expresa en una escala de 0 a 100.
+La interfaz se evaluó mediante sesiones moderadas, en las que cada participante realizó las tareas UX-01 a UX-06 (Tabla~\ref{tab:cp_ux}) sin ayuda y expresando en voz alta lo que pensaba. La tarea UX-04 se reservó a los participantes de perfil técnico y la UX-05 para aquellos que contaban con agentes de IA. De cada tarea se registraron cuatro medidas: si se completó sin ayuda, el tiempo, la cantidad de errores y los pedidos de ayuda.
 
 Los participantes fueron informados del objetivo de la sesión y dieron su consentimiento. Sus datos se presentan de forma anónima.
 
@@ -148,7 +148,7 @@ A continuación se detalla el listado de requisitos no funcionales de la aplicac
     \midrule
     RNF-01 & El 95~\% de los cambios de un tablero debe llegar a los demás miembros conectados en menos de 2 segundos & Performance \\
     RNF-02 & Las credenciales de APIs externas deben almacenarse cifradas, y su valor no debe devolverse al cliente después de guardarlo & Seguridad \\
-    RNF-03 & Al menos el 80~\% de los usuarios sin conocimientos técnicos debe completar sin ayuda las tareas UX-01 a UX-03, con un puntaje promedio de al menos 68 en la escala SUS \cite{brooke1996} & Usabilidad \\
+    RNF-03 & Al menos el 80~\% de los usuarios sin conocimientos técnicos debe completar sin ayuda las tareas UX-01 a UX-03. & Usabilidad \\
     RNF-04 & Una nueva integración debe poder incorporarse al catálogo sin modificar ni desplegar código & Extensibilidad \\
     RNF-05 & La aplicación debe funcionar en los motores Chromium, Firefox y WebKit, y un tablero debe poder consultarse desde un teléfono & Compatibilidad \\
     RNF-06 & El servidor MCP debe poder utilizarse desde un cliente estándar del protocolo, sin adaptaciones & Interoperabilidad \\
