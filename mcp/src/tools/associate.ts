@@ -5,12 +5,18 @@ import type { ToolMetadata, InferSchema } from "xmcp";
 import * as api from "../modules/api";
 import { arrowFrom, strandBetween } from "../modules/strands";
 
+import { idOf, PKG } from "../modules/pkgs";
+
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    board_id: z.uuid().describe("The memory PKG ID"),
-    id: z.uuid().describe("The memory ID"),
-    relevant: z.array(z.uuid()).describe("Related memories to this memory"),
+    pkg: z.string().trim().min(1).describe(PKG),
+    id: id("The memory ID"),
+    relevant: z
+        .array(id("A memory ID"))
+        .describe("Related memories to this memory"),
     label: z
         .string()
         .trim()
@@ -30,7 +36,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "associate",
     description:
-        "This tool lets you associate relevant memories together, optionally naming the relation and its direction. Associating memories that are already associated updates the relation instead of duplicating it. You should use this tool infrequently, as the memories should only be connected on creation and rarely does a new relation appear without impliying a new third memory appeared.",
+        "Relates memories, optionally naming the relation and its direction. Relating them again updates the relation.",
     annotations: {
         title: "Associate memories",
         readOnlyHint: false,
@@ -56,12 +62,13 @@ function restyle(
 }
 
 export default async function ({
-    board_id,
+    pkg,
     id,
     relevant,
     label,
     directed,
 }: InferSchema<typeof schema>) {
+    const board_id = await idOf(pkg);
     const res = await api.get(`/v1/boards/${board_id}`);
     const board = (await res.json()) as Board;
 

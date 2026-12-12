@@ -17,7 +17,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "delete_card_type",
     description:
-        "This tool deletes a card type, e.g. one you set up by mistake. Cards already made from it keep working, but can no longer be edited. Only delete card types you set up, unless the person asks.",
+        "Deletes a card type you set up by mistake, or one the person asks to. Cards made from it keep working but can no longer be edited.",
     annotations: {
         title: "Delete a card type",
         readOnlyHint: false,

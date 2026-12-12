@@ -6,16 +6,16 @@ import { MAX_REQUEST_BODY, requestBody } from "../modules/live";
 
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 const fields = z
     .record(z.string().trim().min(1), z.string())
     .refine((map) => Object.keys(map).length <= 20, "At most 20 entries");
 
 export const schema = {
-    board_id: z
-        .uuid()
-        .describe(
-            "The board (PKG) to try it from: its credentials are the ones $NAME uses",
-        ),
+    board_id: id(
+        "The board (PKG) to try it from: its credentials are the ones $NAME uses",
+    ),
     url: z
         .url({ protocol: /^https?$/ })
         .describe("The http(s) address, without its query string"),
@@ -42,7 +42,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "try_request",
     description:
-        "This tool makes a request once, as a card would, and gives you its whole JSON answer without saving anything, so you can write the jq expressions of a live memory (perceive) or a card type (create_card_type) against what the API really returns. Long answers are cut. Requests are limited to a few per minute.",
+        "Makes a request once without saving anything and returns its JSON answer (cut when long), so you can write the jq expressions of perceive or create_card_type against the real answer. A few per minute.",
     annotations: {
         title: "Try a request",
         readOnlyHint: true,

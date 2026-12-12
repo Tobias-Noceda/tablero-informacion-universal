@@ -1,4 +1,4 @@
-import type { Board, PostItSettings } from "../types/api";
+import type { Board, BoardPostIt, PostItSettings } from "../types/api";
 
 import type { ToolMetadata, InferSchema } from "xmcp";
 
@@ -7,19 +7,27 @@ import { dataOf, lines, titleOf } from "../modules/memory";
 import { describeRequest } from "../modules/live";
 import { relation } from "../modules/strands";
 
+import { idOf, PKG } from "../modules/pkgs";
+
 import { z } from "zod";
 
+import { id } from "../modules/fields";
+
 export const schema = {
-    board_id: z.uuid().describe("The memory PKG ID"),
-    postit_id: z.uuid().describe("The memory ID"),
+    pkg: z.string().trim().min(1).describe(PKG),
+    ids: z
+        .array(id("A memory ID"))
+        .min(1)
+        .max(10)
+        .describe("The memories to get, all in one call"),
 };
 
 export const metadata: ToolMetadata = {
     name: "retrieve",
     description:
-        "This tool lets you retrieve a specific memory, with all the details and variables populated. At retrieval, related memories will be reactivated, in order to help remembering other important details that may be required. A live memory (one that reads an API) also says how it reads: its method, address, query string, headers, body and the jq expression or CSS selector behind each value, with credentials only as $NAME. Each related memory starts with how it relates to this one: → this memory points to it, ← it points to this memory, ↔ both ways, — undirected, followed by the relation's label when it has one. Memories may be refreshed from time to time, as to always have the updated details, in particular for memories with variables that may change frequently.",
+        "Gets memories in full, several in one call: its current data, how a live memory reads its source (credentials only as $NAME), and its related memories. A relation reads → this memory points to it, ← it points here, ↔ both ways, — undirected, then its label.",
     annotations: {
-        title: "Retrieve a memory",
+        title: "Retrieve memories",
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
@@ -27,16 +35,9 @@ export const metadata: ToolMetadata = {
     },
 };
 
-export default async function ({
-    board_id,
-    postit_id,
-}: InferSchema<typeof schema>) {
-    const b_res = await api.get(`/v1/boards/${board_id}`);
-    const board = (await b_res.json()) as Board;
-
-    const postit = board.postits.find((p) => p.id === postit_id);
-
-    if (!postit) throw new Error("That memory is not on this board.");
+// One memory in full, as the agent reads it.
+async function describe(board: Board, postit: BoardPostIt) {
+    const postit_id = postit.id;
 
     const data = await dataOf(postit_id);
     const title = await titleOf(postit, data);
@@ -65,14 +66,37 @@ export default async function ({
         (line, i) => `${relations.get(related_postits[i].id)} ${line}`,
     );
 
-    return `${JSON.stringify(title)}
+    return `[${postit_id}] ${JSON.stringify(title)}
 
 Data: ${JSON.stringify(data)}
-${reads ? `
+${
+    reads
+        ? `
 How it reads:
 ${reads}
-` : ""}
+`
+        : ""
+}
 Related memories:
 ${related.join("\n") || "(none)"}
 `;
+}
+
+export default async function ({ pkg, ids }: InferSchema<typeof schema>) {
+    const board_id = await idOf(pkg);
+    const res = await api.get(`/v1/boards/${board_id}`);
+    const board = (await res.json()) as Board;
+
+    const found = ids.flatMap((wanted) => {
+        const postit = board.postits.find((p) => p.id === wanted);
+        return postit ? [postit] : [];
+    });
+    if (!found.length) throw new Error("Those memories are not on this board.");
+
+    const missing = ids.filter((wanted) => !found.some((p) => p.id === wanted));
+    const blocks = await Promise.all(found.map((p) => describe(board, p)));
+    return [
+        ...blocks,
+        ...(missing.length ? [`Not on this board: ${missing.join(", ")}`] : []),
+    ].join("\n---\n");
 }

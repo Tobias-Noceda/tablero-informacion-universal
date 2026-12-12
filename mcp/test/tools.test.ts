@@ -25,6 +25,7 @@ const BOARD = "11111111-1111-4111-8111-111111111111";
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const ORG = "99999999-9999-4999-8999-999999999999";
 
 const card = (id: string, text: string, vars = false, x = 0, y = 0) => ({
@@ -144,63 +145,141 @@ describe("memories", () => {
 
         const out = await memories({ id: BOARD });
 
-        assert.equal(out, `${A} - (1; 2) - Plain\n${B} - (3; 4) - Price: 42`);
+        assert.equal(out, `${A} - Plain\n${B} - Price: 42`);
     });
 });
 
 describe("consolidate", () => {
-    it("saves a note where it is told and links it to the related memories", async () => {
+    it("saves several notes in free cells and relates them, #n naming one of the same call", async () => {
+        let next = 0;
+        const made = [C, D];
         backend = fakeBackend({
-            "POST /api/v1/post-its": { status: 201, json: { id: C } },
-            [`PATCH /api/v1/post-its/${C}/position`]: { status: 204 },
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: {
+                    id: BOARD,
+                    name: "Faro",
+                    postits: [{ id: A, position: { x: 0, y: 0 } }],
+                    strands: [],
+                },
+            },
+            "POST /api/v1/post-its": () => ({
+                status: 201,
+                json: { id: made[next++] },
+            }),
+            "PATCH /api/v1/post-its/*/position": { status: 204 },
             [`POST /api/v1/boards/${BOARD}/strands`]: { status: 201, json: {} },
         });
 
         const out = await consolidate({
-            board_id: BOARD,
-            title: "Fact",
-            description: "**bold**",
-            relevant: [A, B],
-            position: { x: 10, y: 20 },
+            pkg: BOARD,
+            memories: [
+                { title: "Fact", description: "**bold**", relevant: [A] },
+                {
+                    title: "Why",
+                    description: "Because",
+                    relevant: ["#1"],
+                    label: "explains",
+                },
+            ],
         });
 
-        assert.equal(out, `Created memory ${C}`);
+        assert.equal(
+            out,
+            `Saved 2 memories, 2 relations, in Faro (${BOARD}):\n#1 ${C} - Fact\n#2 ${D} - Why`,
+        );
         assert.deepEqual(backend.to("POST /api/v1/post-its")[0].body, {
             board: BOARD,
             title: { text: "Fact", vars: false },
             well_known: "static_card",
             params: { text: "**bold**" },
         });
-        assert.deepEqual(backend.to("PATCH")[0].body, { x: 10, y: 20 });
+        assert.deepEqual(
+            backend.to("PATCH").map((c) => c.body),
+            [
+                { x: 360, y: 0 },
+                { x: 720, y: 0 },
+            ],
+        );
         assert.deepEqual(
             backend.to("POST /api/v1/boards").map((c) => c.body),
             [
                 { source: C, target: A },
-                { source: C, target: B },
+                { source: D, target: C, label: "explains", arrow: "end" },
             ],
         );
     });
 
-    it("refuses what is not a board id before anything is sent", () => {
-        const parsed = z.object(consolidateSchema).safeParse({
-            board_id: "not-a-uuid",
-            title: "x",
-            description: "y",
-            relevant: [],
-            position: { x: 0, y: 0 },
+    it("creates the PKG it is named after when there is none", async () => {
+        backend = fakeBackend({
+            "GET /api/v1/boards": { json: [{ id: A, name: "Otro" }] },
+            "POST /api/v1/boards": {
+                status: 201,
+                json: { id: BOARD, name: "Faro" },
+            },
+            "POST /api/v1/post-its": { status: 201, json: { id: C } },
+            "PATCH /api/v1/post-its/*/position": { status: 204 },
         });
-        assert.equal(parsed.success, false);
+
+        const out = await consolidate({
+            pkg: "Faro",
+            memories: [{ title: "x", description: "y", relevant: [] }],
+        });
+
+        assert.deepEqual(backend.to("POST /api/v1/boards")[0].body, {
+            name: "Faro",
+        });
+        assert.match(out, new RegExp(`in Faro \\(${BOARD}\\)`));
+    });
+
+    it("refuses a #n past the memories sent, before saving any", async () => {
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { id: BOARD, postits: [], strands: [] },
+            },
+        });
+
+        const out = await consolidate({
+            pkg: BOARD,
+            memories: [{ title: "x", description: "y", relevant: ["#3"] }],
+        });
+
+        assert.match(out, /names #3, but only 1/);
+        assert.equal(backend.to("POST").length, 0);
+    });
+
+    it("refuses an empty PKG or what is not a memory reference", () => {
+        const memories = [{ title: "x", description: "y", relevant: [] }];
+        assert.equal(
+            z.object(consolidateSchema).safeParse({ pkg: "", memories })
+                .success,
+            false,
+        );
+        assert.equal(
+            z.object(consolidateSchema).safeParse({
+                pkg: BOARD,
+                memories: [{ ...memories[0], relevant: ["the other one"] }],
+            }).success,
+            false,
+        );
     });
 });
 
 describe("reconsolidate", () => {
-    it("changes only what it is given", async () => {
+    it("changes only what it is given, for every memory in one call", async () => {
         backend = fakeBackend({
-            [`PATCH /api/v1/post-its/${A}/title`]: { status: 204 },
-            [`PATCH /api/v1/post-its/${A}/settings`]: { status: 204 },
+            "PATCH /api/v1/post-its/*/title": { status: 204 },
+            "PATCH /api/v1/post-its/*/settings": { status: 204 },
         });
 
-        await reconsolidate({ id: A, title: "New title" });
+        const out = await reconsolidate({
+            memories: [
+                { id: A, title: "New title" },
+                { id: B, description: "New text" },
+                { id: C },
+            ],
+        });
+
+        assert.equal(out, "Updated 3 of 3 memories.");
         assert.deepEqual(
             backend.calls.map((c) => [c.path, c.body]),
             [
@@ -208,24 +287,32 @@ describe("reconsolidate", () => {
                     `/api/v1/post-its/${A}/title`,
                     { title: { text: "New title", vars: false } },
                 ],
-            ],
-        );
-
-        backend.calls.length = 0;
-        await reconsolidate({ id: A, description: "New text" });
-        assert.deepEqual(
-            backend.calls.map((c) => [c.path, c.body]),
-            [
                 [
-                    `/api/v1/post-its/${A}/settings`,
+                    `/api/v1/post-its/${B}/settings`,
                     { params: { text: "New text" } },
                 ],
             ],
         );
+    });
 
-        backend.calls.length = 0;
-        await reconsolidate({ id: A });
-        assert.equal(backend.calls.length, 0);
+    it("changes the others when one cannot be changed, and says which", async () => {
+        backend = fakeBackend({
+            [`PATCH /api/v1/post-its/${A}/title`]: { status: 204 },
+            [`PATCH /api/v1/post-its/${B}/title`]: {
+                status: 404,
+                json: { error: "not found" },
+            },
+        });
+
+        const out = await reconsolidate({
+            memories: [
+                { id: A, title: "x" },
+                { id: B, title: "y" },
+            ],
+        });
+
+        assert.match(out, /^Updated 1 of 2 memories\.\n/);
+        assert.match(out, new RegExp(`${B}: `));
     });
 });
 
@@ -242,7 +329,7 @@ describe("associate", () => {
         backend = fakeBackend(boardWith([]));
 
         const out = await associate({
-            board_id: BOARD,
+            pkg: BOARD,
             id: A,
             relevant: [B, B],
             label: "depends on",
@@ -260,7 +347,7 @@ describe("associate", () => {
         backend = fakeBackend(boardWith([{ id: "s1", source: B, target: A }]));
 
         const out = await associate({
-            board_id: BOARD,
+            pkg: BOARD,
             id: A,
             relevant: [B],
             directed: true,
@@ -278,7 +365,7 @@ describe("associate", () => {
             boardWith([{ id: "s1", source: A, target: B, label: "kept" }]),
         );
 
-        await associate({ board_id: BOARD, id: A, relevant: [B] });
+        await associate({ pkg: BOARD, id: A, relevant: [B] });
 
         assert.equal(backend.to("PATCH").length + backend.to("POST").length, 0);
     });
@@ -301,7 +388,7 @@ describe("dissociate", () => {
             [`DELETE /api/v1/boards/${BOARD}/strands/*`]: { status: 204 },
         });
 
-        await dissociate({ board_id: BOARD, memory_id_1: A, memory_id_2: B });
+        await dissociate({ pkg: BOARD, memory_id_1: A, memory_id_2: B });
 
         assert.deepEqual(
             backend
@@ -354,13 +441,13 @@ describe("retrieve", () => {
             },
         });
 
-        const out = await retrieve({ board_id: BOARD, postit_id: A });
+        const out = await retrieve({ pkg: BOARD, ids: [A] });
 
-        assert.match(out, /^"BTC: 90000"/);
+        assert.match(out, new RegExp(`^\\[${A}\\] "BTC: 90000"`));
         assert.match(out, /Data: \{"usd":"90000"\}/);
         assert.match(out, /https:\/\/api\.example\.com\/price/);
         assert.match(out, /\$KEY/);
-        assert.match(out, new RegExp(`→ "funds" ${B} - \\(0; 0\\) - Wallet`));
+        assert.match(out, new RegExp(`→ "funds" ${B} - Wallet`));
         assert.doesNotMatch(out, /Unrelated/);
     });
 
@@ -372,15 +459,39 @@ describe("retrieve", () => {
         });
 
         await assert.rejects(
-            retrieve({ board_id: BOARD, postit_id: A }),
+            retrieve({ pkg: BOARD, ids: [A] }),
             /not on this board/,
         );
     });
 });
 
+describe("retrieve several", () => {
+    it("gets every memory asked for in one call and names the ones not found", async () => {
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: {
+                    id: BOARD,
+                    postits: [card(A, "One"), card(B, "Two")],
+                    strands: [],
+                },
+            },
+            "GET /api/v1/post-its/*": { json: { text: "t" } },
+        });
+
+        const out = await retrieve({ pkg: BOARD, ids: [A, B, C] });
+
+        assert.equal(backend.to(`GET /api/v1/boards/${BOARD}`).length, 1);
+        assert.match(
+            out,
+            new RegExp(`\\[${A}\\] "One"[\\s\\S]*\\n---\\n\\[${B}\\] "Two"`),
+        );
+        assert.match(out, new RegExp(`Not on this board: ${C}$`));
+    });
+});
+
 describe("perceive", () => {
     const memory = {
-        board_id: BOARD,
+        pkg: BOARD,
         title: "BTC: {{usd}}",
         url: "https://api.example.com/price",
         method: "GET" as const,
