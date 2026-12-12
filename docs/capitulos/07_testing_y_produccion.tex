@@ -397,7 +397,7 @@ Se redactaron cuatro conversaciones sobre un proyecto ficticio, con decisiones, 
 Luego se le hicieron 24 preguntas, cada una en una sesión nueva y sin acceso a las conversaciones, en tres condiciones: sin memoria, con el tablero, y con el texto de las cuatro conversaciones incluido en la consulta, como referencia de lo que respondería si no olvidara nada. Cada pregunta se repitió tres veces, con un total de 216 respuestas. Las preguntas se agrupan en cinco tipos, inspirados en los de LongMemEval \cite{wu2024}: hechos, motivos, datos que cambiaron, datos que se actualizan en una fuente externa e información que nunca se mencionó, en cuyo caso lo correcto es responder que no se sabe. Se utilizó el modelo Claude Haiku 5.5, y las respuestas se evaluaron con criterios definidos en el repositorio, cuyos desaciertos se revisaron a mano. Una corrida preliminar sirvió para ajustar esos criterios y se descartó.
 
 \subsection{Resultados}
-El agente creó 15 memorias y 23 relaciones. Para un dato que el usuario pidió consultar más adelante creó por su cuenta una memoria viva, conectada a la fuente. La Tabla~\ref{tab:evaluacion_memoria} presenta las respuestas correctas.
+Con la primera versión del servidor MCP, el agente creó 15 memorias y 23 relaciones. Para un dato que el usuario pidió consultar más adelante creó por su cuenta una memoria viva, conectada a la fuente. La Tabla~\ref{tab:evaluacion_memoria} presenta las respuestas correctas.
 
 \begin{table}[H]
   \centering
@@ -419,7 +419,7 @@ El agente creó 15 memorias y 23 relaciones. Para un dato que el usuario pidió 
     Tokens de entrada (mediana) & 700 & 48.400 & 1.500 \\
     \bottomrule
   \end{tabular}
-  \caption{Respuestas correctas de un agente según la memoria disponible}
+  \caption{Respuestas correctas de un agente según la memoria disponible, con la primera versión del servidor MCP}
   \label{tab:evaluacion_memoria}
 \end{table}
 
@@ -434,8 +434,74 @@ El error quedó a la vista en el título de una tarjeta. Al corregir su texto, c
 
 De los errores restantes, tres se debieron a que el agente confundió el tablero con el proyecto del mismo nombre, y en el último no relacionó dos memorias que había guardado.
 
+\subsection{Optimización del consumo de tokens}
+\label{sec:optimizacion_memoria}
+La primera versión requería una mediana de 48.400 tokens de entrada por respuesta, unas 33 veces más que incluir todo el historial. Dos causas explicaban la mayor parte. En cada turno, el agente recibe la definición de todas las herramientas, unos 27.100 caracteres, y para responder recorría el tablero en cuatro turnos: listar los tableros, listar las memorias, leer las que le interesaban y responder.
+
+Se aplicaron los siguientes cambios, y cada uno se midió con la misma evaluación:
+
+\begin{itemize}
+  \item \textbf{Consulta en una llamada.} Una nueva herramienta, \texttt{recall}, devuelve en una sola llamada las memorias que coinciden con la pregunta, con sus datos actuales y sus relaciones, y los títulos del resto. La fuente externa de una memoria viva solo se consulta cuando su título coincide con la pregunta.
+  \item \textbf{Definiciones más breves.} Se acortaron las descripciones y se dejó de declarar el patrón de cada identificador, unos 150 caracteres por campo, que pasó a validarse en el servidor. También se eliminó la referencia al esquema que se repetía en cada parámetro.
+  \item \textbf{Perfil de memoria.} Un cliente que envía el encabezado \texttt{X-MCP-Tools: memory} recibe solo las 12 herramientas de memoria, sin las de tipos de tarjeta, que son las más extensas.
+  \item \textbf{Operaciones por lotes.} Guardar, corregir y leer varias memorias en una sola llamada, e indicar el tablero por su nombre sin necesidad de listarlos antes.
+\end{itemize}
+
+Durante este proceso se reformuló la conversación de la entrega para que no admitiera dos lecturas: <<la primera entrega se postergó: ya no es el 14 de marzo sino el 11 de abril>>. Con la frase original, ese caso medía cómo se había guardado una memoria y no cómo se recupera. Por ese motivo, las mediciones posteriores se compararon con una nueva línea de base, medida con la frase reformulada. La Tabla~\ref{tab:optimizacion_memoria} resume la evolución.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l r r r r}
+    \toprule
+    Versión del servidor & Definiciones & Turnos & Tokens de entrada & Correctas \\
+    \midrule
+    Primera versión & 27.100 & 4 & 48.400 & 65 de 72 \\
+    Consulta en una llamada & 20.400 & 2 & 18.000 & 67 de 72 \\
+    Perfil de memoria & 10.800 & 2 & 11.000 & 69 de 72 \\
+    \midrule
+    \multicolumn{5}{l}{\textit{Con la frase reformulada}} \\
+    Perfil de memoria & 10.800 & 2 & 10.400 & 68 de 72 \\
+    Operaciones por lotes & 10.500 & 2 & 9.900 & 71 de 72 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Consumo y respuestas correctas con el tablero en cada versión del servidor MCP. Las definiciones se miden en caracteres; los turnos y los tokens, como mediana por respuesta}
+  \label{tab:optimizacion_memoria}
+\end{table}
+
+La Tabla~\ref{tab:evaluacion_memoria_final} presenta los resultados de la versión final en las tres condiciones, con la frase reformulada.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{tabular}{l r r r}
+    \toprule
+    Tipo de pregunta & Sin memoria & Con el tablero & Con todo el historial \\
+    \midrule
+    Hechos & 0 de 18 & 17 de 18 & 18 de 18 \\
+    Motivos & 0 de 18 & 18 de 18 & 18 de 18 \\
+    Datos que cambiaron & 0 de 12 & 12 de 12 & 12 de 12 \\
+    Datos de una fuente externa & 0 de 12 & 12 de 12 & 0 de 12 \\
+    Información nunca mencionada & 12 de 12 & 12 de 12 & 12 de 12 \\
+    \midrule
+    \textbf{Total} & \textbf{12 de 72 (17~\%)} & \textbf{71 de 72 (99~\%)} & \textbf{60 de 72 (83~\%)} \\
+    \midrule
+    Tiempo de respuesta (mediana) & 2,1 s & 2,3 s & 1,2 s \\
+    Tokens de entrada (mediana) & 700 & 9.900 & 1.500 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Respuestas correctas de un agente según la memoria disponible, con la versión final del servidor MCP}
+  \label{tab:evaluacion_memoria_final}
+\end{table}
+
+Con la versión final, una respuesta requiere una mediana de dos turnos y 9.900 tokens, un 80~\% menos que con la primera versión, y ninguna requirió más de tres turnos. Con Claude Haiku 5.5 cuesta unos USD 0,0005. Si se excluyen los datos de una fuente externa, el tablero acierta 59 de 60 preguntas y el historial, 60 de 60. El historial sigue requiriendo menos tokens, pero la diferencia pasó de 33 a 7 veces. La única respuesta incorrecta repite un error ya observado: preguntado por el depósito central del proyecto, el agente respondió que se trataba del tablero.
+
+Las operaciones por lotes también redujeron el costo de guardar. Antes de incorporarlas, guardar las cuatro conversaciones requería 95.700 tokens en 31 turnos. Después, se requirió un promedio de entre 69.000 y 85.000 tokens en dos rondas de tres repeticiones cada una. Esta medición varía más que la de las respuestas: una misma conversación requirió entre 20.000 y 40.000 tokens según la corrida. La mayor parte de lo que resta corresponde a modificar relaciones, que todavía se realiza de a una por llamada.
+
 \subsection{Limitaciones de la evaluación}
-La evaluación es pequeña: un único proyecto ficticio, un solo modelo y preguntas redactadas por el propio equipo. Los resultados muestran que la memoria cumple su función, pero no permiten compararla con otras soluciones ni anticipar su comportamiento con cientos de memorias. El costo también es relevante, ya que cada respuesta requiere varias consultas al tablero.
+La evaluación es pequeña: un único proyecto ficticio, un solo modelo y preguntas redactadas por el propio equipo. Los resultados muestran que la memoria cumple su función, pero no permiten compararla con otras soluciones ni anticipar su comportamiento con cientos de memorias. Además, las optimizaciones se ajustaron con las mismas preguntas con las que se midieron, por lo que podrían rendir menos en otros casos. El costo, aunque se redujo, sigue siendo unas siete veces el de incluir el historial cuando las conversaciones son tan breves.
 
 \section{Disponibilidad y comportamiento ante fallas}
 \label{sec:disponibilidad}

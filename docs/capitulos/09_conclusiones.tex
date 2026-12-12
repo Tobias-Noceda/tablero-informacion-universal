@@ -26,7 +26,7 @@ El proyecto se propuso desarrollar una aplicación web que reúna en tableros vi
   Actualizar el contenido de forma automática. & Cada tarjeta se actualiza con su propia frecuencia. Si la fuente falla, se conserva el último dato con un aviso. & RF-09 & Cumplido \\
   Almacenar de forma segura las credenciales. & Se guardan cifradas y su valor no vuelve al cliente. Se verifica con pruebas sobre la base de datos, la API y la interfaz. & RF-14, RNF-02 & Cumplido \\
   Compartir tableros y reflejar los cambios en tiempo real. & Roles de editor y lector, y organizaciones. En producción, el 95~\% de los cambios llegó en menos de 114~ms con hasta 25 clientes. & RF-13, RF-15, RF-16, RNF-01 & Cumplido \\
-  Exponer los tableros a agentes mediante un servidor MCP. & 15 herramientas para leer y modificar tableros y memorias, con los permisos del usuario. En la evaluación, un agente pasó de responder bien el 17~\% de las preguntas al 90~\% (Sección~\ref{sec:evaluacion_memoria}). & RF-10, RF-11, RNF-06 & Cumplido \\
+  Exponer los tableros a agentes mediante un servidor MCP. & 16 herramientas para leer y modificar tableros y memorias, con los permisos del usuario. En la evaluación, un agente pasó de responder bien el 17~\% de las preguntas al 90~\%, y al 99~\% tras optimizar el servidor, que redujo un 80~\% los tokens por respuesta (Sección~\ref{sec:evaluacion_memoria}). & RF-10, RF-11, RNF-06 & Cumplido \\
 \end{longtable}
 \endgroup
 
