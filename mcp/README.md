@@ -9,12 +9,14 @@ An [xmcp](https://xmcp.dev) server (Streamable HTTP, `/mcp`) that lets an agent 
 | `recall` | Answers from memory in one call: finds the post-its of a board (by name or id) that match a question, with their data and relations, and lists the titles of the rest |
 | `memories` | The post-its of one board (`id - title`) |
 | `retrieve` | One post-it: its title, its data, how it reads when it is a live memory (method, address, query string, headers, body and the expression behind each value, credentials only as `$NAME`) and the post-its connected to it, each with the relation's direction (`→` `←` `↔` `—`) and label |
-| `consolidate` | Save a text memory (a `static_card`), connected to related ones; without a position it takes the first free cell of a grid, so memories never overlap |
+| `consolidate` | Save several text memories (`static_card`s) in one call, related to each other (`#n` names the n-th one of the call) and to existing ones, each in the first free cell of a grid so they never overlap; a PKG name nobody has creates it |
 | `perceive` | Save a live memory: a card with its own GET or POST request (an http(s) address, a POST's JSON `body` of at most 16 KB, `json` read with jq or `html` read with CSS selectors, optional headers and query parameters, a refresh rate) that reads the address once and answers what it read; a read that fails keeps nothing. A header, query or body value written as `$NAME` uses the board credential of that name, so secrets never go through the agent |
 | `reconsolidate` | Change a memory's title or text |
 | `associate` | Connect a memory to others, optionally with a label and a direction; an existing connection is updated, never duplicated |
 | `dissociate` | Remove the connection between two memories |
 | `forget` | Delete a memory |
+
+The memory tools take the PKG by name or id (`pkg`), so an agent need not list them first.
 
 ## Keeping it small
 
@@ -28,6 +30,9 @@ Measured with `perf/memory` (Claude Haiku 5.5, 216 answers each):
 | `recall`, shorter descriptions | 20,400 | 2 | 18,000 | 67 of 72 |
 | No repeated `$schema` (all tools) | 17,100 | | | |
 | `X-MCP-Tools: memory` | 10,800 | 2 | 11,000 | 69 of 72 |
+| Batch `consolidate`, PKG by name, shorter `perceive` | 10,400 | 2 | 10,000 | 70 of 72 |
+
+The last two rows were measured with the case reworded (see `perf/memory/cases.mjs`), the one before on the same wording gave 10,400 tokens and 68 of 72. Saving the four conversations went from 95,700 input tokens and 31 turns to 73,500 and 18.
 
 Every request needs `Authorization: Bearer <token>`. The server forwards it unchanged to the backend, which decides what the caller may see. Nothing is stored here. For how this could grow into OAuth for non-technical users, see `AUTH.md`.
 

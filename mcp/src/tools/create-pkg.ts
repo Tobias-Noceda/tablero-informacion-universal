@@ -20,8 +20,7 @@ export const schema = {
 
 export const metadata: ToolMetadata = {
     name: "create_pkg",
-    description:
-        "Creates a PKG: a board for a set of memories.",
+    description: "Creates a PKG: a board for a set of memories.",
     annotations: {
         title: "Create a personal knowledge graphs",
         readOnlyHint: false,

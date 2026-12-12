@@ -1,7 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { credentialsOf, describeData, describeRequest, liveCardBody, requestBody } from "../src/modules/live.ts";
+import {
+    credentialsOf,
+    describeData,
+    describeRequest,
+    liveCardBody,
+    requestBody,
+} from "../src/modules/live.ts";
 
 const memory = {
     board: "b",
@@ -32,8 +38,16 @@ describe("liveCardBody", () => {
     });
 
     it("sends empty headers and queries when there are none", () => {
-        const body = liveCardBody({ ...memory, headers: undefined, queries: undefined });
-        assert.deepEqual(body.request, { method: "GET", headers: {}, queries: {} });
+        const body = liveCardBody({
+            ...memory,
+            headers: undefined,
+            queries: undefined,
+        });
+        assert.deepEqual(body.request, {
+            method: "GET",
+            headers: {},
+            queries: {},
+        });
     });
 
     it("never names a well-known, so the backend treats it as a one-off card", () => {
@@ -59,7 +73,10 @@ describe("credentialsOf", () => {
 
 describe("describeData", () => {
     it("shows one value per line", () => {
-        assert.equal(describeData({ price: 62150, coin: "bitcoin" }), "price: 62150\ncoin: bitcoin");
+        assert.equal(
+            describeData({ price: 62150, coin: "bitcoin" }),
+            "price: 62150\ncoin: bitcoin",
+        );
     });
 
     it("cuts long values short", () => {
@@ -80,7 +97,12 @@ describe("POST memories", () => {
         method: "POST" as const,
         headers: { "X-Api-Key": "$IGNAV" },
         queries: undefined,
-        body: { origin: "EZE", destination: "NRT", departure_date: "2026-12-05", partner: "$PARTNER" },
+        body: {
+            origin: "EZE",
+            destination: "NRT",
+            departure_date: "2026-12-05",
+            partner: "$PARTNER",
+        },
     };
 
     it("sends the body as JSON text with the POST", () => {
@@ -94,7 +116,10 @@ describe("POST memories", () => {
 
     it("never sends a body with a GET", () => {
         assert.equal(requestBody({ method: "GET", body: { a: 1 } }), "");
-        assert.equal("body" in liveCardBody({ ...search, method: "GET" }).request, false);
+        assert.equal(
+            "body" in liveCardBody({ ...search, method: "GET" }).request,
+            false,
+        );
     });
 
     it("lists the credentials of the headers and the body", () => {
@@ -108,9 +133,16 @@ describe("describeRequest", () => {
             id: "p",
             rate: 43200,
             resource: "https://ignav.com/api/fares/round-trip",
-            request: { method: "POST", headers: { "X-Api-Key": "$IGNAV_KEY" }, queries: {}, body: '{"origin":"EZE"}' },
+            request: {
+                method: "POST",
+                headers: { "X-Api-Key": "$IGNAV_KEY" },
+                queries: {},
+                body: '{"origin":"EZE"}',
+            },
             response: "json",
-            query: { price: ".itineraries | min_by(.price.amount) | .price.amount" },
+            query: {
+                price: ".itineraries | min_by(.price.amount) | .price.amount",
+            },
         });
         assert.equal(
             text,
@@ -124,7 +156,18 @@ describe("describeRequest", () => {
     });
 
     it("says nothing for a note or a card made from a card type", () => {
-        assert.equal(describeRequest({ id: "p", rate: 0, resource: null }), null);
-        assert.equal(describeRequest({ id: "p", rate: 60, resource: "https://x.dev", wellknown: "dolar_oficial" }), null);
+        assert.equal(
+            describeRequest({ id: "p", rate: 0, resource: null }),
+            null,
+        );
+        assert.equal(
+            describeRequest({
+                id: "p",
+                rate: 60,
+                resource: "https://x.dev",
+                wellknown: "dolar_oficial",
+            }),
+            null,
+        );
     });
 });

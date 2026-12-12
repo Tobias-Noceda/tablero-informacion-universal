@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SESSIONS, QUESTIONS, correct } from './cases.mjs';
 
-const { MCP_URL = 'http://localhost/mcp', TOKEN, MODEL = 'claude-haiku-5-5', OUT = 'result.json', CONDITION, MATCH = '', MCP_TOOLS } = process.env;
+const { MCP_URL = 'http://localhost/mcp', TOKEN, MODEL = 'claude-haiku-5-5', OUT = 'result.json', SAVE_OUT = 'save.json', CONDITION, MATCH = '', MCP_TOOLS } = process.env;
 const [, , phase, arg] = process.argv;
 const cwd = mkdtempSync(path.join(tmpdir(), 'memory-'));
 const mcpConfig = path.join(cwd, 'mcp.json');
@@ -18,14 +18,22 @@ const WITH_TOOLS = ' Tus memorias están en un grafo de conocimiento personal ll
 const SAVE = `Sos el asistente de trabajo de una persona y tu memoria entre conversaciones es un grafo de conocimiento personal llamado "Faro", al que accedés con las herramientas (creálo si no existe). Guardá de la conversación lo que pueda servir más adelante, relacioná las memorias entre sí, y si algo cambió, corregí la memoria que ya existe en vez de dejar la versión vieja.`;
 
 function ask(prompt, system, tools) {
-	const args = ['-p', '--model', MODEL, '--system-prompt', system, '--output-format', 'json', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands', '--tools', ''];
+	const args = ['-p', '--model', MODEL, '--system-prompt', system, '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands', '--tools', ''];
 	if (tools) args.push('--mcp-config', mcpConfig, '--allowedTools', 'mcp__tiu');
 	return new Promise((resolve, reject) => {
 		const child = execFile('claude', args, { cwd, maxBuffer: 1 << 26, timeout: 300_000, shell: false, env: { ...process.env, CLAUDECODE: '', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } }, (err, stdout, stderr) => {
 			try {
-				const r = JSON.parse(stdout);
+				// One event per line; the last is the result. Tool calls come in the
+				// assistant's messages, so the run records which tools it used.
+				const events = stdout.split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line));
+				const r = events.findLast((e) => e.type === 'result');
+				const calls = events
+					.filter((e) => e.type === 'assistant')
+					.flatMap((e) => e.message?.content ?? [])
+					.filter((c) => c.type === 'tool_use')
+					.map((c) => `${c.name.replace(/^mcp__tiu__/, '')}(${JSON.stringify(c.input).slice(0, 120)})`);
 				const u = r.usage ?? {};
-				resolve({ text: r.result ?? '', error: r.is_error, turns: r.num_turns, ms: r.duration_ms, usd: r.total_cost_usd, input: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), output: u.output_tokens ?? 0 });
+				resolve({ text: r.result ?? '', error: r.is_error, turns: r.num_turns, ms: r.duration_ms, usd: r.total_cost_usd, input: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), output: u.output_tokens ?? 0, calls });
 			} catch {
 				reject(new Error(`${err?.message ?? ''} ${stderr} ${stdout}`.slice(0, 600)));
 			}
@@ -35,9 +43,12 @@ function ask(prompt, system, tools) {
 }
 
 if (phase === 'save') {
+	const saved = [];
 	for (const [i, session] of SESSIONS.entries()) {
 		const r = await ask(session, SAVE, true);
-		console.log(`session ${i + 1}: ${r.turns} turns, ${Math.round(r.ms / 1000)} s\n  ${r.text.replace(/\s+/g, ' ').slice(0, 300)}`);
+		saved.push({ session: i + 1, ...r });
+		writeFileSync(SAVE_OUT, JSON.stringify({ model: MODEL, sessions: saved }, null, 1));
+		console.log(`session ${i + 1}: ${r.turns} turns, ${r.input} input tokens, ${Math.round(r.ms / 1000)} s\n  ${r.calls.map((c) => c.split('(')[0]).join(' ')}`);
 	}
 } else if (phase === 'ask') {
 	const runs = Number(arg ?? 1);

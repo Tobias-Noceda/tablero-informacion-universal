@@ -27,7 +27,5 @@ export async function titleOf(postit: BoardPostIt, data?: PostItData) {
 // One memory per line: `id - title`.
 export async function lines(postits: BoardPostIt[]) {
     const titles = await Promise.all(postits.map((p) => titleOf(p)));
-    return postits.map(
-        ({ id }, i) => `${id} - ${titles[i]}`,
-    );
+    return postits.map(({ id }, i) => `${id} - ${titles[i]}`);
 }

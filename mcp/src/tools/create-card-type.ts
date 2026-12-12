@@ -18,7 +18,9 @@ const fields = z
     .refine((map) => Object.keys(map).length <= 20, "At most 20 entries");
 
 export const schema = {
-    board_id: id("The board (PKG) the card type is for, usable by everyone on it. Leave it out for a card type of the person's own, usable on any board they edit").optional(),
+    board_id: id(
+        "The board (PKG) the card type is for, usable by everyone on it. Leave it out for a card type of the person's own, usable on any board they edit",
+    ).optional(),
     name: z
         .string()
         .trim()

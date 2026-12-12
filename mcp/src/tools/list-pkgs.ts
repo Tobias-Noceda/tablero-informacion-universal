@@ -9,7 +9,7 @@ export const schema = {};
 export const metadata: ToolMetadata = {
     name: "list_pkgs",
     description:
-        "Lists the personal knowledge graphs (PKG) you can read and write, as `id - organization - name`: boards where you keep what you learn, so you remember it across sessions. To answer from memory, use recall.",
+        "Lists the personal knowledge graphs (PKG) you can read and write, as `id - organization - name`: boards where you keep what you learn, so you remember it across sessions. Every memory tool takes a PKG by name, so this is rarely needed. A PKG is only where memories are kept, never the answer to a question: to answer from memory, use recall.",
     annotations: {
         title: "Retrieve all the personal knowledge graphs you have access to",
         readOnlyHint: true,

@@ -13,7 +13,9 @@ const fields = z
     .refine((map) => Object.keys(map).length <= 20, "At most 20 entries");
 
 export const schema = {
-    board_id: id("The board (PKG) to try it from: its credentials are the ones $NAME uses"),
+    board_id: id(
+        "The board (PKG) to try it from: its credentials are the ones $NAME uses",
+    ),
     url: z
         .url({ protocol: /^https?$/ })
         .describe("The http(s) address, without its query string"),

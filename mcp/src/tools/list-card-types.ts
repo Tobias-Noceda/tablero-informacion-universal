@@ -8,7 +8,9 @@ import { z } from "zod";
 import { id } from "../modules/fields";
 
 export const schema = {
-    board_id: id("A board (PKG): lists the card types usable on it (the person's own, the board's and its organization's). Leave it out for the person's own").optional(),
+    board_id: id(
+        "A board (PKG): lists the card types usable on it (the person's own, the board's and its organization's). Leave it out for the person's own",
+    ).optional(),
 };
 
 export const metadata: ToolMetadata = {

@@ -12,8 +12,7 @@ export const schema = {
 
 export const metadata: ToolMetadata = {
     name: "forget",
-    description:
-        "Deletes a memory that is wrong or no longer useful.",
+    description: "Deletes a memory that is wrong or no longer useful.",
     annotations: {
         title: "Forget a memory from a personal knowledge graph",
         readOnlyHint: false,

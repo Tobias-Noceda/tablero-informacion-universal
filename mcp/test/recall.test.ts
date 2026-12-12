@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { fakeBackend, type Backend } from "./support/backend.ts";
 
+import { idOf } from "../src/modules/pkgs.ts";
 import recall from "../src/tools/recall.ts";
 import { freeSpot } from "../src/modules/place.ts";
 
@@ -189,5 +190,19 @@ describe("recall and live memories", () => {
 
         assert.equal(out.match(/\] Nota /g)?.length, 30);
         assert.match(out, /10 more not listed/);
+    });
+});
+
+describe("a PKG by name", () => {
+    it("takes an id as it is and a name whatever its case and accents", async () => {
+        backend = fakeBackend({
+            "GET /api/v1/boards": { json: [{ id: BOARD, name: "Fáro" }] },
+            [`GET /api/v1/boards/${BOARD}`]: { json: board },
+        });
+
+        assert.equal(await idOf(BOARD), BOARD);
+        assert.equal(backend.to("GET").length, 0);
+        assert.equal(await idOf("faro"), BOARD);
+        await assert.rejects(idOf("Otro"), /no PKG called "Otro". Yours: Fáro/);
     });
 });

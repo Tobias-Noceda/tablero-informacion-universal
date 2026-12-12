@@ -1,9 +1,9 @@
-import type { Board, BoardPostIt } from "../types/api";
+import type { BoardPostIt } from "../types/api";
 
 import type { ToolMetadata, InferSchema } from "xmcp";
 
 import * as api from "../modules/api";
-import { isId } from "../modules/fields";
+import { pkgFor, plain } from "../modules/pkgs";
 import { dataOf, titleOf } from "../modules/memory";
 import { relation } from "../modules/strands";
 
@@ -27,7 +27,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "recall",
     description:
-        "Answers from memory in one call: finds the memories of a PKG that match a question, with their current data and relations, and lists the titles of the rest. Use it first when asked about something you may have saved. A PKG is only where memories are kept: the answer is in its memories, never the PKG itself.",
+        "Answers from memory in one call: finds the memories of a PKG that match a question, with their current data and relations, and lists the titles of the rest. Use it first when asked about something you may have saved; it takes the PKG by name, so there is no need to list them. A PKG is only where memories are kept: the answer is in its memories, never the PKG itself.",
     annotations: {
         title: "Recall memories",
         readOnlyHint: true,
@@ -48,12 +48,6 @@ const COMMON = new Set(
     ),
 );
 
-const plain = (text: string) =>
-    text
-        .normalize("NFD")
-        .replace(/\p{Mn}/gu, "")
-        .toLowerCase();
-
 // The words of a text, cut to their first five letters so that plural and
 // singular, or noun and verb, still meet ("entregas" and "entrega").
 const stems = (text: string) =>
@@ -69,28 +63,12 @@ const valuesOf = (data: unknown): string =>
           ? Object.values(data).map(valuesOf).join(" ")
           : String(data);
 
-async function boardFor(pkg: string): Promise<Board | string> {
-    if (isId(pkg)) {
-        const res = await api.get(`/v1/boards/${pkg}`);
-        return (await res.json()) as Board;
-    }
-    const res = await api.get("/v1/boards");
-    const boards = (await res.json()) as Board[];
-    const found = boards.find((b) => plain(b.name) === plain(pkg));
-    if (!found) {
-        const names = boards.map((b) => b.name).join(", ") || "none";
-        return `There is no PKG called "${pkg}". Yours: ${names}.`;
-    }
-    const full = await api.get(`/v1/boards/${found.id}`);
-    return (await full.json()) as Board;
-}
-
 export default async function ({
     pkg,
     question,
     limit,
 }: InferSchema<typeof schema>) {
-    const board = await boardFor(pkg);
+    const board = await pkgFor(pkg);
     if (typeof board === "string") return board;
 
     // The PKG's own name says nothing about which memory answers.

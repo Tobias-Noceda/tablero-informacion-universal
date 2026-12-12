@@ -60,7 +60,11 @@ export function credentialsOf(
         ...Object.values(memory.queries ?? {}),
         ...(memory.method === "POST" ? stringsOf(memory.body) : []),
     ];
-    return [...new Set(values.filter((v) => CREDENTIAL.test(v)).map((v) => v.slice(1)))];
+    return [
+        ...new Set(
+            values.filter((v) => CREDENTIAL.test(v)).map((v) => v.slice(1)),
+        ),
+    ];
 }
 
 const MAX_VALUE = 200;
@@ -71,7 +75,8 @@ export function describeData(data: PostItData) {
     if (entries.length === 0) return "(no values)";
     return entries
         .map(([key, value]) => {
-            const text = typeof value === "string" ? value : JSON.stringify(value);
+            const text =
+                typeof value === "string" ? value : JSON.stringify(value);
             const shown =
                 text === undefined
                     ? "(empty)"
@@ -87,7 +92,8 @@ export function describeData(data: PostItData) {
 function stringsOf(node: unknown): string[] {
     if (typeof node === "string") return [node];
     if (Array.isArray(node)) return node.flatMap(stringsOf);
-    if (node && typeof node === "object") return Object.values(node).flatMap(stringsOf);
+    if (node && typeof node === "object")
+        return Object.values(node).flatMap(stringsOf);
     return [];
 }
 
@@ -103,10 +109,14 @@ export function describeRequest(settings: PostItSettings): string | null {
     const lines = [
         `${(request.method || "GET").toUpperCase()} ${settings.resource} (${settings.response || "json"}), read every ${settings.rate} s`,
     ];
-    if (pairs(request.queries)) lines.push(`Query string: ${pairs(request.queries)}`);
-    if (pairs(request.headers)) lines.push(`Headers: ${pairs(request.headers)}`);
+    if (pairs(request.queries))
+        lines.push(`Query string: ${pairs(request.queries)}`);
+    if (pairs(request.headers))
+        lines.push(`Headers: ${pairs(request.headers)}`);
     if (request.body) lines.push(`Body: ${request.body}`);
-    const values = Object.entries(settings.query ?? {}).map(([key, expression]) => `${key} ← ${expression}`);
+    const values = Object.entries(settings.query ?? {}).map(
+        ([key, expression]) => `${key} ← ${expression}`,
+    );
     if (values.length) lines.push(`Values: ${values.join("; ")}`);
     return lines.join("\n");
 }

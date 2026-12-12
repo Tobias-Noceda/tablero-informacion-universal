@@ -12,8 +12,7 @@ export const schema = {
 
 export const metadata: ToolMetadata = {
     name: "delete_pkg",
-    description:
-        "Deletes a PKG and its memories.",
+    description: "Deletes a PKG and its memories.",
     annotations: {
         title: "Delete a personal knowledge graphs you have access to",
         readOnlyHint: false,

@@ -7,12 +7,14 @@ import { dataOf, lines, titleOf } from "../modules/memory";
 import { describeRequest } from "../modules/live";
 import { relation } from "../modules/strands";
 
+import { idOf, PKG } from "../modules/pkgs";
+
 import { z } from "zod";
 
 import { id } from "../modules/fields";
 
 export const schema = {
-    board_id: id("The memory PKG ID"),
+    pkg: z.string().trim().min(1).describe(PKG),
     postit_id: id("The memory ID"),
 };
 
@@ -29,10 +31,8 @@ export const metadata: ToolMetadata = {
     },
 };
 
-export default async function ({
-    board_id,
-    postit_id,
-}: InferSchema<typeof schema>) {
+export default async function ({ pkg, postit_id }: InferSchema<typeof schema>) {
+    const board_id = await idOf(pkg);
     const b_res = await api.get(`/v1/boards/${board_id}`);
     const board = (await b_res.json()) as Board;
 
@@ -70,10 +70,14 @@ export default async function ({
     return `${JSON.stringify(title)}
 
 Data: ${JSON.stringify(data)}
-${reads ? `
+${
+    reads
+        ? `
 How it reads:
 ${reads}
-` : ""}
+`
+        : ""
+}
 Related memories:
 ${related.join("\n") || "(none)"}
 `;

@@ -132,29 +132,27 @@ describe("MCP server end to end", { skip: !URL_ || !TOKEN }, () => {
         assert.ok(board, created);
 
         try {
-            const first = (
-                await client.call("consolidate", {
-                    board_id: board,
-                    title: "The deploy runs on Vercel",
-                    description: "Production is **corcheria.company**.",
-                    relevant: [],
-                    position: { x: 0, y: 0 },
-                })
-            ).match(uuid)?.[0];
-            const second = (
-                await client.call("consolidate", {
-                    board_id: board,
-                    title: "Migrations run on deploy",
-                    description: "Only for production.",
-                    relevant: [],
-                    position: { x: 300, y: 0 },
-                })
-            ).match(uuid)?.[0];
+            const saved = await client.call("consolidate", {
+                pkg: board,
+                memories: [
+                    {
+                        title: "The deploy runs on Vercel",
+                        description: "Production is **corcheria.company**.",
+                    },
+                    {
+                        title: "Migrations run on deploy",
+                        description: "Only for production.",
+                    },
+                ],
+            });
+            const [first, second] = [
+                ...saved.matchAll(new RegExp(`#\\d (${uuid.source})`, "g")),
+            ].map((m) => m[1]);
             assert.ok(first && second);
 
             assert.match(
                 await client.call("associate", {
-                    board_id: board,
+                    pkg: board,
                     id: second,
                     relevant: [first],
                     label: "part of",
@@ -164,7 +162,7 @@ describe("MCP server end to end", { skip: !URL_ || !TOKEN }, () => {
             );
 
             const recalled = await client.call("retrieve", {
-                board_id: board,
+                pkg: board,
                 postit_id: second,
             });
             assert.match(recalled, /Migrations run on deploy/);
@@ -180,13 +178,13 @@ describe("MCP server end to end", { skip: !URL_ || !TOKEN }, () => {
             );
 
             await client.call("dissociate", {
-                board_id: board,
+                pkg: board,
                 memory_id_1: first,
                 memory_id_2: second,
             });
             assert.match(
                 await client.call("retrieve", {
-                    board_id: board,
+                    pkg: board,
                     postit_id: second,
                 }),
                 /\(none\)/,
