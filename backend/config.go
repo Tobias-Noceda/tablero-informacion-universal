@@ -5,6 +5,7 @@ import (
 	"math"
 	"net"
 	netmail "net/mail"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -30,6 +31,7 @@ const (
 	ENV_MP_ACCESS_TOKEN      = "MP_ACCESS_TOKEN"
 	ENV_MP_WEBHOOK_SECRET    = "MP_WEBHOOK_SECRET"
 	ENV_BILLING_USD_ARS      = "BILLING_USD_ARS"
+	ENV_MP_BASE_BACK_URL     = "MP_BASE_BACK_URL"
 	// Set by Vercel on every deployment; the health route reports it.
 	ENV_VERCEL_COMMIT = "VERCEL_GIT_COMMIT_SHA"
 	SHORT_COMMIT      = 7
@@ -70,6 +72,10 @@ type config struct {
 	mpAccessToken   string
 	mpWebhookSecret string
 	billingUSDARS   float64
+	// mpBackBase is the origin Mercado Pago sends the payer back to, when
+	// it must not be the one the request came from (Mercado Pago refuses
+	// some domains as back_url). Empty: the caller's origin.
+	mpBackBase string
 	// gateway replaces Mercado Pago when set; only tests do.
 	gateway infrastructure.PaymentGateway
 
@@ -114,6 +120,14 @@ func loadConfig() (config, error) {
 			return cfg, fmt.Errorf("%s: expected a positive number of pesos per dollar, got %q", ENV_BILLING_USD_ARS, raw)
 		}
 		cfg.billingUSDARS = rate
+	}
+
+	if raw := strings.TrimSpace(os.Getenv(ENV_MP_BASE_BACK_URL)); raw != "" {
+		base, err := backBase(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("%s: %w", ENV_MP_BASE_BACK_URL, err)
+		}
+		cfg.mpBackBase = base
 	}
 
 	if cfg.mpAccessToken != "" && (cfg.mpWebhookSecret == "" || cfg.billingUSDARS <= 0) {
@@ -224,4 +238,17 @@ func splitList(raw string) []string {
 		}
 	}
 	return out
+}
+
+// backBase checks that raw is a bare http(s) origin and answers it without a
+// trailing slash, ready to take the return path.
+func backBase(raw string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Errorf("expected an http(s) origin like https://example.com, got %q", raw)
+	}
+	if (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return "", fmt.Errorf("expected a bare origin, without path, query or credentials, got %q", raw)
+	}
+	return u.Scheme + "://" + u.Host, nil
 }

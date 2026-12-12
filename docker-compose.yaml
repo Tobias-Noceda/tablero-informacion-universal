@@ -28,6 +28,7 @@ services:
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
       MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
       BILLING_USD_ARS: ${BILLING_USD_ARS:-}
+      MP_BASE_BACK_URL: ${MP_BASE_BACK_URL:-}
     networks:
       - mongo
       - redis
