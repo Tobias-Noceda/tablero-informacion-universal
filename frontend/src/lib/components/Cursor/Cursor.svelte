@@ -7,11 +7,13 @@
 		// Flow coordinates: drawn inside the viewport, which pans and zooms it.
 		position: Position;
 		color: string;
+		// Whose cursor it is, shown next to it.
+		name?: string;
 		// The viewport's zoom, undone so the cursor keeps its size.
 		zoom?: number;
 	}
 
-	const { position, color, zoom = 1 }: Params = $props();
+	const { position, color, name, zoom = 1 }: Params = $props();
 
 	// svelte-ignore state_referenced_locally
 	// Only used for initial position
@@ -47,4 +49,12 @@
 	style:color={color}
 >
 	<Icon name="cursor" class="w-6 h-8" />
+	{#if name}
+		<span
+			class="absolute top-6 left-4 max-w-40 truncate whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium text-white shadow-sm"
+			style:background-color={color}
+		>
+			{name}
+		</span>
+	{/if}
 </div>

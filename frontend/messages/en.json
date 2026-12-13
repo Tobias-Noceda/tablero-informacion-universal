@@ -633,5 +633,10 @@
 	"strand_hint": {
 		"text": "Connect two cards: drag from the edge of one onto the other.",
 		"dismiss": "Got it"
+	},
+	"presence": {
+		"you": "{name} (you)",
+		"more": "{count} more",
+		"label": "People on this board"
 	}
 }
