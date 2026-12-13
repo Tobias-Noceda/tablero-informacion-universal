@@ -633,5 +633,10 @@
 	"strand_hint": {
 		"text": "Conectá dos tarjetas: arrastrá desde el borde de una hasta la otra.",
 		"dismiss": "Entendido"
+	},
+	"presence": {
+		"you": "{name} (vos)",
+		"more": "{count} más",
+		"label": "Personas en este tablero"
 	}
 }

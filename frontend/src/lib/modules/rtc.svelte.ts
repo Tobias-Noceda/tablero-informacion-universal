@@ -8,44 +8,43 @@ import { SvelteMap } from 'svelte/reactivity';
 export type NodeMoves = [string, number, number][];
 
 export class RTC {
+	// Dark enough for white text on top (the cursor's name label), and
+	// visible on both themes.
 	private static readonly COLORS = [
-		'#FF0000',
-		'#F0F000',
-		'#00FF00',
-		'#00F0F0',
-		'#0000FF',
-		'#F000F0'
+		'#ef4444',
+		'#f97316',
+		'#d97706',
+		'#16a34a',
+		'#0d9488',
+		'#2563eb',
+		'#7c3aed',
+		'#db2777'
 	];
 
 	private readonly connections = new SvelteMap<string, DataConnection>();
 	private readonly peer: Peer;
+	private readonly me: ClientData;
 
 	constructor(
 		id: string,
 		clients: Record<string, string>,
-		me: Pick<ClientData, 'username' | 'picture'>,
+		me: Pick<ClientData, 'id' | 'username' | 'picture'>,
 		private readonly onNodeMoves: (moves: NodeMoves) => void
 	) {
 		this.peer = new Peer(id);
+		this.me = { ...me, color: RTC.colorOf(me.id) };
 
-		const color = RTC.getColor(Object.keys(clients).length);
-
-		this.peer.on('connection', this.setPeerConnection.bind(this));
+		// Whoever calls us sends who they are in the metadata; we answer with a
+		// hello once the channel opens, so both ends know each other.
+		this.peer.on('connection', (conn) =>
+			this.setPeerConnection(conn, RTC.isClient(conn.metadata) ? conn.metadata : undefined)
+		);
 		this.peer.on('error', console.error);
 
 		this.peer.on('open', () =>
-			Object.entries(clients).forEach(([peer, user], i) => {
-				const conn = this.peer.connect(peer, {
-					reliable: true,
-					metadata: { ...me, color } satisfies ClientData
-				});
-
-				// TODO: use external peer metadata
-				this.setPeerConnection(conn, {
-					username: 'Not messi',
-					picture: user,
-					color: RTC.getColor(i)
-				});
+			Object.keys(clients).forEach((peer) => {
+				const conn = this.peer.connect(peer, { reliable: true, metadata: this.me });
+				this.setPeerConnection(conn);
 			})
 		);
 	}
@@ -73,17 +72,22 @@ export class RTC {
 		mouses.clear();
 	}
 
+	// `data` is what the caller sent in the metadata; otherwise the peer is
+	// shown once its hello arrives.
 	private setPeerConnection(conn: DataConnection, data?: ClientData) {
 		const id = conn.peer;
 
 		conn.on('open', () => {
 			this.connections.set(id, conn);
-			mouses.add(id, data ?? conn.metadata);
+			if (data) mouses.add(id, RTC.withColor(data));
+			conn.send({ hello: this.me });
 
 			conn.on('data', (data) => {
 				if (Array.isArray(data) && RTC.isNumber(data[0]) && RTC.isNumber(data[1])) {
 					const pos = { x: data[0], y: data[1] };
 					mouses.update(id, pos);
+				} else if (RTC.isHello(data)) {
+					mouses.add(id, RTC.withColor(data.hello));
 				} else if (RTC.isNodeMoves(data)) {
 					this.onNodeMoves(data.nodes);
 				}
@@ -115,7 +119,26 @@ export class RTC {
 		);
 	}
 
-	private static getColor(i: number) {
-		return RTC.COLORS[i % RTC.COLORS.length];
+	private static isClient(data: unknown): data is ClientData {
+		const c = data as Partial<ClientData> | null;
+		return (
+			typeof c?.id === 'string' && typeof c.username === 'string' && typeof c.picture === 'string'
+		);
+	}
+
+	private static isHello(data: unknown): data is { hello: ClientData } {
+		return RTC.isClient((data as { hello?: unknown } | null)?.hello);
+	}
+
+	// Only what a peer says about itself is kept, and its colour comes from
+	// its user id, so everyone sees the same person in the same colour.
+	private static withColor({ id, username, picture }: ClientData): ClientData {
+		return { id, username, picture, color: RTC.colorOf(id) };
+	}
+
+	private static colorOf(user: string) {
+		let hash = 0;
+		for (const ch of user) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
+		return RTC.COLORS[Math.abs(hash) % RTC.COLORS.length];
 	}
 }

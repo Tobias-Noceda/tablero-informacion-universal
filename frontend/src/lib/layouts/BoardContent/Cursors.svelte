@@ -11,9 +11,9 @@
 </script>
 
 <ViewportPortal target="front">
-	{#each mouses.data() as [id, { position, color }] (id)}
+	{#each mouses.data() as [id, { position, color, username }] (id)}
 		{#if position}
-			<Cursor {position} {color} zoom={viewport.current.zoom} />
+			<Cursor {position} {color} name={username} zoom={viewport.current.zoom} />
 		{/if}
 	{/each}
 </ViewportPortal>

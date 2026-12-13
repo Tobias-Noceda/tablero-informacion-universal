@@ -37,6 +37,7 @@
 	import { theme } from '$stores/theme.svelte';
 	import Realtime from './Realtime.svelte';
 	import Cursors from './Cursors.svelte';
+	import Presence from './Presence.svelte';
 	import StrandHint from '$components/StrandHint/StrandHint.svelte';
 	import { markStrandHintSeen, showStrandHint, strandHintSeen } from '$lib/strands/hint';
 	import { session } from '$modules/session.svelte';
@@ -497,6 +498,9 @@
 				>
 					<Controls />
 					<Cursors />
+					<Panel position="top-right">
+						<Presence />
+					</Panel>
 					{#if strandHint}
 						<Panel position="bottom-center">
 							<StrandHint ondismiss={dismissStrandHint} />

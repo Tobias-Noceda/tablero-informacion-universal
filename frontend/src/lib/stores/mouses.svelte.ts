@@ -4,6 +4,8 @@ import { session } from '$modules/session.svelte';
 export type Position = { x: number; y: number };
 
 export type ClientData = {
+	// The user's id: one user may be on the board from several tabs.
+	id: string;
 	position?: Position;
 	username: string;
 	picture: string;
@@ -21,8 +23,9 @@ class MousePositions {
 		this.#toFlow = flow;
 	}
 
+	// A peer said who it is again: its cursor stays where it was.
 	add(id: string, data: ClientData) {
-		this.#map.set(id, data);
+		this.#map.set(id, { ...data, position: this.#map.get(id)?.position });
 		return true;
 	}
 
@@ -47,6 +50,15 @@ class MousePositions {
 
 	data(): IteratorObject<[string, ClientData]> {
 		return this.#map.entries();
+	}
+
+	// Everyone else on the board, once each however many tabs they have open.
+	users(): Omit<ClientData, 'position'>[] {
+		const users: Omit<ClientData, 'position'>[] = [];
+		for (const { id, username, picture, color } of this.#map.values()) {
+			if (!users.some((u) => u.id === id)) users.push({ id, username, picture, color });
+		}
+		return users;
 	}
 
 	clear() {
