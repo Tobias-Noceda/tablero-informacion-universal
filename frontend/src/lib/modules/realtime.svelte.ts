@@ -21,7 +21,12 @@ export async function connect(
 ): Promise<Connection> {
 	const id = uuid();
 	const live = await socket(board, id, onChange);
-	const rtc = new RTC(id, live.clients, { username: user.name, picture: user.picture ?? '' }, onNodeMoves);
+	const rtc = new RTC(
+		id,
+		live.clients,
+		{ id: user.id, username: user.name, picture: user.picture ?? '' },
+		onNodeMoves
+	);
 	return {
 		update: (position) => rtc.update(position),
 		moveNodes: (moves) => rtc.moveNodes(moves),
