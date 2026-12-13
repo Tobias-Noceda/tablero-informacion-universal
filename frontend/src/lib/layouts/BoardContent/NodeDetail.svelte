@@ -81,11 +81,12 @@
 	// Kept up to date while open, also for a card whose title needs no data.
 	$effect(() => results.watch(id));
 
-	// A note shows its raw text until asked to render it; back to raw on
-	// every card opened (the panel stays mounted while switching cards).
+	// A note shows its text rendered as markdown until asked for the raw
+	// text; back to rendered on every card opened (the panel stays mounted
+	// while switching cards).
 	let markdown = $derived.by(() => {
 		void id;
-		return false;
+		return true;
 	});
 
 	// When the content shown arrived; a failed refresh says why it is old.
