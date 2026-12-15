@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Secreto31126/tesis/common/infrastructure"
 	"github.com/Secreto31126/tesis/common/mocks"
 	"github.com/Secreto31126/tesis/common/models"
 	"github.com/google/uuid"
@@ -28,7 +29,11 @@ func concurrently(t *testing.T, svc *PostItsService, cards []*models.PostIts) ([
 		done.Add(1)
 		go func() {
 			defer done.Done()
-			data[i], errs[i] = svc.ExecutePostIt(card)
+			result, err := svc.ExecutePostIt(card)
+			if err == nil {
+				data[i] = result.Data
+			}
+			errs[i] = err
 		}()
 	}
 	done.Wait()
@@ -41,7 +46,7 @@ func missesThenWaits(requests int, result func(*models.PostIts) (any, error)) (*
 	var asked sync.WaitGroup
 	asked.Add(requests)
 	cache := &mocks.MockCache{
-		FindPostItResultFn: func(uuid.UUID) (any, error) {
+		FindPostItResultFn: func(uuid.UUID) (*infrastructure.CardResult, error) {
 			asked.Done()
 			return nil, mocks.ErrCacheMiss
 		},
@@ -144,7 +149,7 @@ func TestExecutePostIt_AFailedRunIsSharedButNotKept(t *testing.T) {
 		runs.Add(1)
 		return "recovered", nil
 	}}
-	if data, err := svc.ExecutePostIt(&card); err != nil || data != "recovered" {
+	if data, err := svc.ExecutePostIt(&card); err != nil || data.Data != "recovered" {
 		t.Errorf("after the failure got (%v, %v)", data, err)
 	}
 	if n := runs.Load(); n != 2 {

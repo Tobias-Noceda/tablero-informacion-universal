@@ -53,7 +53,7 @@ type app struct {
 func corsConfig() cors.Config {
 	config := cors.DefaultConfig()
 	config.AllowAllOrigins = true
-	config.AllowHeaders = append(config.AllowHeaders, "Authorization")
+	config.AllowHeaders = append(config.AllowHeaders, "Authorization", "X-Fresh")
 	return config
 }
 

@@ -3,6 +3,8 @@ package postits
 import (
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/Secreto31126/tesis/common/controllers/middleware"
 	"github.com/Secreto31126/tesis/common/infrastructure"
@@ -203,11 +205,12 @@ func (ctrl *Controller) DeletePostIt(c *gin.Context) {
 
 // ExecutePostIt godoc
 // @Summary      Execute a post-it to fetch its data
-// @Description  Execute a post-it.
+// @Description  Execute a post-it. The answer may be reused by the browser while it stands: max-age is the card's rate (or the plan's minimum), Age how long ago its source was asked.
 // @Tags         post-its
 // @Accept       json
 // @Param        id       path      string                  true  "Post-it UUID" format(uuid)
 // @Param        fresh    query     string                  false "1 skips the cache: 402 plan_limit (force_refresh) unless the board's plan allows it, 429 rate_limited more than once every 10 s"
+// @Param        X-Fresh  header    string                  false "1 is fresh=1 whose answer may be kept, in place of the one kept for this address"
 // @Success      200      {object}  any
 // @Failure      400      {object}  map[string]string{"error": "string"}
 // @Failure      500      {object}  map[string]string{"error": "string"}
@@ -231,24 +234,42 @@ func (ctrl *Controller) ExecutePostIt(c *gin.Context) {
 
 	// ?fresh=1 skips the cached result (the card detail's refresh button),
 	// on a board whose plan allows it and once every few seconds per card.
-	fresh := c.Query("fresh") == "1"
+	// As a header the address stays the card's own, so the browser replaces
+	// the copy it had instead of going back to it later.
+	freshQuery := c.Query("fresh") == "1"
 	execute := ctrl.service.ExecutePostIt
-	if fresh {
+	if freshQuery || c.GetHeader("X-Fresh") == "1" {
 		execute = ctrl.service.RefreshPostIt
 	}
 
-	data, err := execute(postIt)
+	result, err := execute(postIt)
 	if err != nil {
 		fail(c, err)
 		return
 	}
 
-	if fresh {
-		c.Writer.Header().Set("Cache-Control", "no-store")
+	if freshQuery {
+		c.Header("Cache-Control", "no-store")
 	} else {
-		c.Writer.Header().Set("Cache-Control", "private, max-age=10")
+		cacheFor(c, result)
 	}
-	c.JSON(http.StatusOK, data)
+	c.JSON(http.StatusOK, result.Data)
+}
+
+// unratedMaxAge is how long, in seconds, the browser keeps the answer of a
+// card without a rate: one that fetches nothing and stands until it is edited.
+const unratedMaxAge = 10
+
+// cacheFor lets the browser reuse a result, without asking again, until the
+// moment the card's source is due to be asked again. There is nothing to
+// revalidate with: the edit of a card changes the address it is asked at.
+func cacheFor(c *gin.Context, result *infrastructure.CardResult) {
+	if result.Lifetime <= 0 {
+		c.Header("Cache-Control", "private, max-age="+strconv.Itoa(unratedMaxAge))
+		return
+	}
+	c.Header("Cache-Control", "private, max-age="+strconv.Itoa(result.Lifetime))
+	c.Header("Age", strconv.Itoa(result.Age(time.Now())))
 }
 
 // EditPostIt godoc

@@ -124,7 +124,7 @@ func TestNasaApod_InjectsTheSystemKeyAtExecution(t *testing.T) {
 		t.Errorf("provider saw api_key=%q, want the system secret", *gotKey)
 	}
 
-	result, ok := data.(map[string]any)
+	result, ok := data.Data.(map[string]any)
 	if !ok || result["title"] != "Pillars of Creation" {
 		t.Errorf("result = %v", data)
 	}

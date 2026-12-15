@@ -84,18 +84,24 @@ export class CardError extends Error {
     }
 }
 
-// `fresh` skips every cache on the way, so the card runs again now; only a
-// plan with manual refresh may ask for it (402 otherwise). `reload` only
-// skips the browser's copy: after an edit the backend has already dropped
-// its own, so a plain request runs the card again on any plan.
+// The browser keeps an answer for the card's refresh rate. `rev` is the card's
+// revision on its board: an edit raises it, so it is asked at a new address
+// and the copy of the old settings is never read. `reload` replaces the
+// browser's copy: after an edit the backend has already dropped its own, so
+// a plain request runs the card again on any plan. `fresh` also skips the
+// backend's, so the card runs again now; only a plan with manual refresh may
+// ask for it (402 otherwise).
 export async function execute(
     id: UUID,
-    { fresh = false, reload = false }: { fresh?: boolean; reload?: boolean } = {},
+    { fresh = false, reload = false, rev = 0 }: { fresh?: boolean; reload?: boolean; rev?: number } = {},
 ) {
-    const path: `/${string}` = fresh ? `/v1/post-its/${id}?fresh=1` : `/v1/post-its/${id}`;
+    const path: `/${string}` = rev ? `/v1/post-its/${id}?rev=${rev}` : `/v1/post-its/${id}`;
     let res: Response;
     try {
-        res = await api.request('GET', path, undefined, fresh || reload ? { cache: 'no-store' } : undefined);
+        res = await api.request('GET', path, undefined, {
+            ...((fresh || reload) && { cache: 'reload' as const }),
+            ...(fresh && { headers: { 'X-Fresh': '1' } }),
+        });
     } catch {
         throw new CardError(0, 'network');
     }

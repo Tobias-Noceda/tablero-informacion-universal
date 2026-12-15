@@ -192,23 +192,23 @@ func (m *MockDB) CountOrgBoards(org uuid.UUID) (int64, error) {
 
 // MockCache is a configurable test double for infrastructure.Cache.
 type MockCache struct {
-	FindPostItResultFn func(id uuid.UUID) (any, error)
-	AddPostItResultFn  func(postit *models.PostIts, data any) error
+	FindPostItResultFn func(id uuid.UUID) (*infrastructure.CardResult, error)
+	AddPostItResultFn  func(id uuid.UUID, result *infrastructure.CardResult) error
 	DropPostItResultFn func(id uuid.UUID) error
 }
 
 var _ infrastructure.Cache = (*MockCache)(nil)
 
-func (m *MockCache) FindPostItResult(id uuid.UUID) (any, error) {
+func (m *MockCache) FindPostItResult(id uuid.UUID) (*infrastructure.CardResult, error) {
 	if m.FindPostItResultFn != nil {
 		return m.FindPostItResultFn(id)
 	}
 	return nil, ErrCacheMiss
 }
 
-func (m *MockCache) AddPostItResult(postit *models.PostIts, data any) error {
+func (m *MockCache) AddPostItResult(id uuid.UUID, result *infrastructure.CardResult) error {
 	if m.AddPostItResultFn != nil {
-		return m.AddPostItResultFn(postit, data)
+		return m.AddPostItResultFn(id, result)
 	}
 	return nil
 }

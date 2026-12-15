@@ -29,16 +29,27 @@ class PostItResults {
 	// Each card's refresh rate in seconds, null when it never fetches (a card
 	// without a request); read once from its settings.
 	#rates = new Map<UUID, Promise<number | null>>();
+	// Each card's revision on its board, as last heard (see #execute).
+	#revs = new Map<UUID, number>();
 	#freshness = new SvelteMap<UUID, Freshness>();
 	// Whether a card fetches anything (known once its settings are read):
 	// one that never does has no update time to show.
 	#polls = new SvelteMap<UUID, boolean>();
 
+	// Takes the revisions a board lists, before its cards are asked for.
+	revise(cards: { id: UUID; rev?: number }[]) {
+		for (const { id, rev } of cards) this.#revs.set(id, rev ?? 0);
+	}
+
+	#execute(id: UUID, options: { fresh?: boolean; reload?: boolean } = {}): Result {
+		return postItsApi.execute(id, { ...options, rev: this.#revs.get(id) });
+	}
+
 	get(id: UUID): Result {
 		this.#versions.get(id);
 		let request = this.#requests.get(id);
 		if (!request) {
-			request = postItsApi.execute(id);
+			request = this.#execute(id);
 			this.#requests.set(id, request);
 			this.#track(id, request);
 		}
@@ -56,7 +67,7 @@ class PostItResults {
 	// Runs the card again, skipping the backend's cache: the detail's refresh
 	// button, on plans that have it.
 	refresh(id: UUID): Result {
-		const request = postItsApi.execute(id, { fresh: true });
+		const request = this.#execute(id, { fresh: true });
 		this.#rates.delete(id);
 		this.#publish(id, request);
 		this.#track(id, request);
@@ -67,7 +78,7 @@ class PostItResults {
 	// cached answer with the edit, so this is a normal execution (no `fresh`,
 	// which only some plans may ask for). Its rate is read again too.
 	rerun(id: UUID): Result {
-		const request = postItsApi.execute(id, { reload: true });
+		const request = this.#execute(id, { reload: true });
 		this.#rates.delete(id);
 		this.#publish(id, request);
 		this.#track(id, request);
@@ -79,7 +90,7 @@ class PostItResults {
 	// not updated; the next round tries again.
 	async revalidate(id: UUID) {
 		try {
-			const data = await postItsApi.execute(id);
+			const data = await this.#execute(id);
 			if (!this.#watches.has(id)) return;
 			this.#publish(id, Promise.resolve(data));
 			this.#arrived(id);
@@ -116,6 +127,7 @@ class PostItResults {
 		this.#requests.delete(id);
 		this.#versions.delete(id);
 		this.#rates.delete(id);
+		this.#revs.delete(id);
 		this.#freshness.delete(id);
 		this.#polls.delete(id);
 		clearTimeout(this.#watches.get(id)?.timer);

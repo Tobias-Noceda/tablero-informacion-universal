@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/Secreto31126/tesis/common/models"
+	"github.com/Secreto31126/tesis/common/infrastructure"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 )
@@ -46,37 +46,43 @@ func timeout() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), REQUEST_TIMEOUT)
 }
 
-func (db *RedisDB) FindPostItResult(id uuid.UUID) (any, error) {
+// resultKey names a card's cached result. Results used to be stored bare under
+// the card's id; the prefix keeps those from being read as a CardResult.
+func resultKey(id uuid.UUID) string {
+	return "result:" + id.String()
+}
+
+func (db *RedisDB) FindPostItResult(id uuid.UUID) (*infrastructure.CardResult, error) {
 	ctx, cancel := timeout()
 	defer cancel()
 
-	val, err := db.client.Get(ctx, id.String()).Bytes()
+	val, err := db.client.Get(ctx, resultKey(id)).Bytes()
 	if err != nil {
 		return nil, err
 	}
 
-	var data any
-	if err := json.Unmarshal(val, &data); err != nil {
+	var result infrastructure.CardResult
+	if err := json.Unmarshal(val, &result); err != nil {
 		return nil, err
 	}
 
-	return data, nil
+	return &result, nil
 }
 
-func (db *RedisDB) AddPostItResult(postit *models.PostIts, data any) error {
+func (db *RedisDB) AddPostItResult(id uuid.UUID, result *infrastructure.CardResult) error {
 	ctx, cancel := timeout()
 	defer cancel()
-	encoded, err := json.Marshal(data)
+	encoded, err := json.Marshal(result)
 	if err != nil {
 		return err
 	}
 
-	return db.client.Set(ctx, postit.Id.String(), encoded, time.Duration(postit.Rate)*time.Second).Err()
+	return db.client.Set(ctx, resultKey(id), encoded, time.Duration(result.Lifetime)*time.Second).Err()
 }
 
 func (db *RedisDB) DropPostItResult(id uuid.UUID) error {
 	ctx, cancel := timeout()
 	defer cancel()
 
-	return db.client.Del(ctx, id.String()).Err()
+	return db.client.Del(ctx, resultKey(id)).Err()
 }

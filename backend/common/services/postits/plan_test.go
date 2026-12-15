@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Secreto31126/tesis/common/infrastructure"
 	"github.com/Secreto31126/tesis/common/mocks"
 	"github.com/Secreto31126/tesis/common/models"
 	"github.com/Secreto31126/tesis/common/services/access"
@@ -47,7 +48,7 @@ func cardOf(rate int) *models.PostIts {
 }
 
 // cachedRate runs the card and reports the rate its result was cached with.
-func cachedRate(t *testing.T, svc *PostItsService, cache chan int, run func(*models.PostIts) (any, error)) int {
+func cachedRate(t *testing.T, svc *PostItsService, cache chan int, run func(*models.PostIts) (*infrastructure.CardResult, error)) int {
 	t.Helper()
 	if _, err := run(cardOf(5)); err != nil {
 		t.Fatal(err)
@@ -63,7 +64,7 @@ func cachedRate(t *testing.T, svc *PostItsService, cache chan int, run func(*mod
 
 func serviceOn(plan models.Plan, limiter *mocks.CountingLimiter) (*PostItsService, chan int) {
 	cache := make(chan int, 4)
-	c := &mocks.MockCache{AddPostItResultFn: func(p *models.PostIts, _ any) error { cache <- p.Rate; return nil }}
+	c := &mocks.MockCache{AddPostItResultFn: func(_ uuid.UUID, result *infrastructure.CardResult) error { cache <- result.Lifetime; return nil }}
 	run := &mocks.MockExecuter{ExecuteFn: func(*models.PostIts) (any, error) { return "ok", nil }}
 	return New(boardOf(boardOwner), c, run, &mocks.MockSecretResolver{}, access.New(nil), builtins(), nil, mocks.StaticEntitlements{Plan: plan}, limiter), cache
 }
@@ -123,7 +124,7 @@ func TestRefreshPostIt_OnlyMaxAndRateLimited(t *testing.T) {
 
 func TestExecutePostIt_FailuresAreNotCached(t *testing.T) {
 	cached := false
-	c := &mocks.MockCache{AddPostItResultFn: func(*models.PostIts, any) error { cached = true; return nil }}
+	c := &mocks.MockCache{AddPostItResultFn: func(uuid.UUID, *infrastructure.CardResult) error { cached = true; return nil }}
 	run := &mocks.MockExecuter{ExecuteFn: func(*models.PostIts) (any, error) { return nil, errors.New("boom") }}
 	svc := New(boardOf(boardOwner), c, run, &mocks.MockSecretResolver{}, access.New(nil), builtins(), nil, mocks.StaticEntitlements{}, &mocks.CountingLimiter{})
 	if _, err := svc.ExecutePostIt(cardOf(60)); err == nil {
@@ -148,5 +149,25 @@ func TestDeletePostIt_DropsTheCachedResult(t *testing.T) {
 	}
 	if dropped != card.Id {
 		t.Errorf("dropped %v", dropped)
+	}
+}
+
+func TestExecutePostIt_ResultSaysWhenAndForHowLong(t *testing.T) {
+	svc, cached := serviceOn(models.PlanMax, &mocks.CountingLimiter{})
+	before := time.Now()
+	ran, err := svc.ExecutePostIt(cardOf(900))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ran.Lifetime != 900 || ran.FetchedAt.Before(before) || ran.FetchedAt.After(time.Now()) {
+		t.Errorf("a run answered %+v", ran)
+	}
+
+	<-cached
+	kept := &infrastructure.CardResult{Data: "kept", FetchedAt: before.Add(-5 * time.Minute), Lifetime: 900}
+	svc.cache = &mocks.MockCache{FindPostItResultFn: func(uuid.UUID) (*infrastructure.CardResult, error) { return kept, nil }}
+	hit, err := svc.ExecutePostIt(cardOf(900))
+	if err != nil || hit != kept {
+		t.Errorf("a hit answered %+v (%v), want the result as it was kept", hit, err)
 	}
 }

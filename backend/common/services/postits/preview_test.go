@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/Secreto31126/tesis/common/infrastructure"
 	"github.com/Secreto31126/tesis/common/mocks"
 	"github.com/Secreto31126/tesis/common/models"
 	"github.com/Secreto31126/tesis/common/services/access"
@@ -36,7 +37,7 @@ func TestPreviewPostIt_RunsTheOutputsWithoutSavingOrCaching(t *testing.T) {
 		return map[string]any{"fact": "cats sleep"}, nil
 	}}
 	svc := previewService(db, run, nil, nil)
-	svc.cache = &mocks.MockCache{AddPostItResultFn: func(*models.PostIts, any) error {
+	svc.cache = &mocks.MockCache{AddPostItResultFn: func(uuid.UUID, *infrastructure.CardResult) error {
 		t.Error("a preview cached its result")
 		return nil
 	}}

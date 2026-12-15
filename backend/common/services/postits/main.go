@@ -558,7 +558,7 @@ func (srv *PostItsService) limits(postit *models.PostIts) (models.Entitlement, e
 // while the same card is already running wait for that run instead of
 // asking its API again; a failed run is shared but not kept. The sharing is
 // per process: separate instances can still each run the card once.
-func (srv *PostItsService) ExecutePostIt(postit *models.PostIts) (any, error) {
+func (srv *PostItsService) ExecutePostIt(postit *models.PostIts) (*infrastructure.CardResult, error) {
 	cached, err := srv.cache.FindPostItResult(postit.Id)
 	if err == nil {
 		return cached, nil
@@ -568,10 +568,13 @@ func (srv *PostItsService) ExecutePostIt(postit *models.PostIts) (any, error) {
 	if !ok {
 		return srv.execute(postit)
 	}
-	data, err, _ := srv.flights.Do(key, func() (any, error) {
+	result, err, _ := srv.flights.Do(key, func() (any, error) {
 		return srv.execute(postit)
 	})
-	return data, err
+	if err != nil {
+		return nil, err
+	}
+	return result.(*infrastructure.CardResult), nil
 }
 
 // flightKey is the card as it is set up now: a request that loaded it after
@@ -588,7 +591,7 @@ func flightKey(postit *models.PostIts) (string, bool) {
 // RefreshPostIt runs the card without looking at the cache, and caches
 // the new result for the next readers. Only a plan with forced refresh may,
 // and each card takes one every freshWindow.
-func (srv *PostItsService) RefreshPostIt(postit *models.PostIts) (any, error) {
+func (srv *PostItsService) RefreshPostIt(postit *models.PostIts) (*infrastructure.CardResult, error) {
 	plan, err := srv.limits(postit)
 	if err != nil {
 		return nil, err
@@ -608,7 +611,7 @@ func (srv *PostItsService) RefreshPostIt(postit *models.PostIts) (any, error) {
 	return srv.run(postit, plan.Limits)
 }
 
-func (srv *PostItsService) execute(postit *models.PostIts) (any, error) {
+func (srv *PostItsService) execute(postit *models.PostIts) (*infrastructure.CardResult, error) {
 	if postit.Resource == nil {
 		return srv.run(postit, models.Limits{})
 	}
@@ -620,20 +623,17 @@ func (srv *PostItsService) execute(postit *models.PostIts) (any, error) {
 	return srv.run(postit, plan.Limits)
 }
 
-// cacheAs is the card as its result is cached: one that fetches a resource
-// is kept for at least the plan's MinRate, however short its own rate, so
-// neither this service nor the API behind it is asked more often than that.
-// The stored card is left alone.
-func cacheAs(postit *models.PostIts, plan models.Limits) *models.PostIts {
-	if postit.Resource == nil || postit.Rate >= plan.MinRate {
-		return postit
+// lifetime is how many seconds a card's result stands: its rate, or the
+// plan's MinRate if that is longer and the card fetches a resource, so neither
+// this service nor the API behind it is asked more often than that.
+func lifetime(postit *models.PostIts, plan models.Limits) int {
+	if postit.Resource == nil {
+		return postit.Rate
 	}
-	kept := *postit
-	kept.Rate = plan.MinRate
-	return &kept
+	return max(postit.Rate, plan.MinRate)
 }
 
-func (srv *PostItsService) run(postit *models.PostIts, plan models.Limits) (any, error) {
+func (srv *PostItsService) run(postit *models.PostIts, plan models.Limits) (*infrastructure.CardResult, error) {
 	var err error
 	prepared := postit
 	if postit.Resource != nil {
@@ -648,12 +648,12 @@ func (srv *PostItsService) run(postit *models.PostIts, plan models.Limits) (any,
 		return nil, err
 	}
 
-	kept := cacheAs(postit, plan)
+	result := &infrastructure.CardResult{Data: data, FetchedAt: time.Now(), Lifetime: lifetime(postit, plan)}
 	go func() {
-		if err := srv.cache.AddPostItResult(kept, data); err != nil {
+		if err := srv.cache.AddPostItResult(postit.Id, result); err != nil {
 			log.Printf("post-it %s: caching result failed: %v", postit.Id, err)
 		}
 	}()
 
-	return data, nil
+	return result, nil
 }

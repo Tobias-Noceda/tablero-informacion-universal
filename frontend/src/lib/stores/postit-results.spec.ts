@@ -92,6 +92,24 @@ describe('card freshness', () => {
 		expect(results.polls('live')).toBe(true);
 	});
 
+	it('asks for a card at the revision its board lists', async () => {
+		api.execute.mockResolvedValue({ value: '1' });
+		results.revise([{ id: 'card', rev: 1 }, { id: 'unedited' }]);
+
+		await results.get('card');
+		await results.get('unedited');
+		results.revise([{ id: 'card', rev: 2 }]);
+		await results.rerun('card');
+		await results.refresh('card');
+
+		expect(api.execute.mock.calls).toEqual([
+			['card', { rev: 1 }],
+			['unedited', { rev: 0 }],
+			['card', { reload: true, rev: 2 }],
+			['card', { fresh: true, rev: 2 }]
+		]);
+	});
+
 	it('forgets a card that is dropped', async () => {
 		api.execute.mockResolvedValueOnce({ value: '1' });
 		await results.get('card');

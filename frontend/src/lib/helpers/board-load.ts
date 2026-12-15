@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import * as boardApi from '$services/board';
 import { orgs } from '$stores/org.svelte';
 import { boardPlan } from '$stores/plan.svelte';
+import { results } from '$stores/postit-results.svelte';
 import { wellKnowns } from '$stores/well-knowns.svelte';
 import type { UUID } from '$types/api';
 import type { BoardData } from '$layouts/BoardContent/type';
@@ -24,6 +25,7 @@ export async function loadBoard(id: UUID, orgId?: UUID): Promise<BoardData> {
 	orgs.remember(orgId);
 	// What the board allows comes from whoever pays for it.
 	boardPlan.adopt(board);
+	results.revise(board.postits);
 
 	return {
 		boardId: id,

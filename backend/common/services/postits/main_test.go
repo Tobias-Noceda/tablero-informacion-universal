@@ -204,8 +204,8 @@ func TestMovePostIt_FindError(t *testing.T) {
 func TestExecutePostIt_CacheHit(t *testing.T) {
 	executed := false
 	cache := &mocks.MockCache{
-		FindPostItResultFn: func(_ uuid.UUID) (any, error) {
-			return "cached", nil
+		FindPostItResultFn: func(_ uuid.UUID) (*infrastructure.CardResult, error) {
+			return &infrastructure.CardResult{Data: "cached"}, nil
 		},
 	}
 	run := &mocks.MockExecuter{
@@ -220,7 +220,7 @@ func TestExecutePostIt_CacheHit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if data != "cached" {
+	if data.Data != "cached" {
 		t.Errorf("data = %v, want cached", data)
 	}
 	if executed {
@@ -240,15 +240,15 @@ func TestExecutePostIt_CacheMissRunsExecuter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if data != "fresh" {
+	if data.Data != "fresh" {
 		t.Errorf("data = %v, want fresh", data)
 	}
 }
 
 func TestRefreshPostIt_SkipsCache(t *testing.T) {
 	cache := &mocks.MockCache{
-		FindPostItResultFn: func(_ uuid.UUID) (any, error) {
-			return "cached", nil
+		FindPostItResultFn: func(_ uuid.UUID) (*infrastructure.CardResult, error) {
+			return &infrastructure.CardResult{Data: "cached"}, nil
 		},
 	}
 	run := &mocks.MockExecuter{
@@ -262,7 +262,7 @@ func TestRefreshPostIt_SkipsCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if data != "fresh" {
+	if data.Data != "fresh" {
 		t.Errorf("data = %v, want fresh", data)
 	}
 }
@@ -394,7 +394,7 @@ func TestViewer_ReadsAndRunsButCannotChangeCards(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a viewer could not read the card: %v", err)
 	}
-	if data, err := svc.ExecutePostIt(postit); err != nil || data != "data" {
+	if data, err := svc.ExecutePostIt(postit); err != nil || data.Data != "data" {
 		t.Errorf("a viewer could not run the card: %v %v", data, err)
 	}
 
@@ -530,7 +530,7 @@ func TestExecutePostIt_ResourcelessPostItNeverResolvesSecrets(t *testing.T) {
 		t.Error("secrets were resolved for a post-it that makes no request")
 	}
 
-	params, ok := out.(map[string]string)
+	params, ok := out.Data.(map[string]string)
 	if !ok {
 		t.Fatalf("expected params map, got %T", out)
 	}

@@ -58,6 +58,7 @@
 		// Someone saved a card's settings: its result changed too, so it runs
 		// again now rather than at its next refresh.
 		if (update.board.postits) {
+			results.revise(update.board.postits);
 			for (const id of changedCards(data.nodes, update.board.postits)) results.rerun(id);
 		}
 		data = {

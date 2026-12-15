@@ -174,7 +174,7 @@ func TestExecutePostIt_InjectsTheStoredApiKey(t *testing.T) {
 		t.Errorf("provider saw base=%q currencies=%q", gotBase, gotCurrency)
 	}
 
-	result, ok := data.(map[string]any)
+	result, ok := data.Data.(map[string]any)
 	if !ok {
 		t.Fatalf("result type = %T", data)
 	}
