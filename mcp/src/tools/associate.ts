@@ -9,28 +9,31 @@ import { idOf, PKG } from "../modules/pkgs";
 
 import { z } from "zod";
 
-import { id } from "../modules/fields";
+import { id, STRAND_COLORS } from "../modules/fields";
 
 export const schema = {
     pkg: z.string().trim().min(1).describe(PKG),
     id: id("The memory ID"),
-    relevant: z
-        .array(id("A memory ID"))
-        .describe("Related memories to this memory"),
+    relevant: z.array(id("A memory ID")).describe("Related memories"),
     label: z
         .string()
         .trim()
         .max(80)
         .optional()
         .describe(
-            'What relates them, read from this memory to the related ones (e.g. "depends on", "is part of"). Applies to every related memory. Leave unset to keep existing labels; an empty string removes them.',
+            'What relates them, read from this memory, e.g. "depends on". Unset keeps existing labels; empty removes them.',
         ),
     directed: z
         .boolean()
         .optional()
         .describe(
-            "Whether the relation points from this memory to the related ones (drawn as an arrow). Leave unset to keep the direction of existing associations; new ones are then undirected.",
+            "Whether it points from this memory to the related ones. Unset keeps existing directions; new ones are undirected.",
         ),
+    color: z
+        .enum(STRAND_COLORS)
+        .optional()
+        .describe("Line color; default gray"),
+    width: z.enum(["thin", "normal", "thick"]).optional(),
 };
 
 export const metadata: ToolMetadata = {
@@ -45,19 +48,25 @@ export const metadata: ToolMetadata = {
     },
 };
 
-type Style = Pick<Strand, "label" | "arrow">;
+type Style = Pick<Strand, "label" | "arrow" | "color" | "width">;
+
+type Request = Pick<
+    InferSchema<typeof schema>,
+    "label" | "directed" | "color" | "width"
+>;
 
 // What an existing strand must change to match the request, if anything.
 function restyle(
     strand: Strand,
     from: string,
-    label?: string,
-    directed?: boolean,
+    { label, directed, color, width }: Request,
 ) {
     const patch: Style = {};
     if (label !== undefined) patch.label = label;
     if (directed !== undefined)
         patch.arrow = directed ? arrowFrom(strand, from) : "none";
+    if (color) patch.color = color;
+    if (width) patch.width = width;
     return Object.keys(patch).length > 0 ? patch : null;
 }
 
@@ -67,6 +76,8 @@ export default async function ({
     relevant,
     label,
     directed,
+    color,
+    width,
 }: InferSchema<typeof schema>) {
     const board_id = await idOf(pkg);
     const res = await api.get(`/v1/boards/${board_id}`);
@@ -84,10 +95,17 @@ export default async function ({
                 target,
                 ...(label && { label }),
                 ...(directed && { arrow: "end" }),
+                ...(color && { color }),
+                ...(width && { width }),
             });
         }
 
-        const patch = restyle(existing, id, label, directed);
+        const patch = restyle(existing, id, {
+            label,
+            directed,
+            color,
+            width,
+        });
         if (!patch) return;
         updated++;
         return api.patch(

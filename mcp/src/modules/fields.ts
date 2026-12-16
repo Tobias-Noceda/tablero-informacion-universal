@@ -10,4 +10,19 @@ export const id = (description: string) =>
         .refine((value) => UUID.test(value), "A UUID")
         .describe(description);
 
+// The colours a strand may have (StrandColor in the backend).
+export const STRAND_COLORS = [
+    "gray",
+    "red",
+    "orange",
+    "yellow",
+    "green",
+    "blue",
+    "purple",
+    "pink",
+] as const;
+
+// The colours a card may have (CardColor in the backend).
+export const COLORS = ["white", ...STRAND_COLORS] as const;
+
 export const isId = (value: string) => UUID.test(value);

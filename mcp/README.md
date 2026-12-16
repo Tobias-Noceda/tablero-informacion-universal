@@ -9,10 +9,10 @@ An [xmcp](https://xmcp.dev) server (Streamable HTTP, `/mcp`) that lets an agent 
 | `recall` | Answers from memory in one call: finds the post-its of a board (by name or id) that match a question, with their data, relations and, for a live one, where and how often it reads; shows in full those that share at least half as many of the question's words as the best, and lists the titles of the rest |
 | `memories` | The post-its of one board (`id - title`) |
 | `retrieve` | Up to 10 post-its in one call, each with its title, its data, how it reads when it is a live memory (method, address, query string, headers, body and the expression behind each value, credentials only as `$NAME`) and the post-its connected to it, each with the relation's direction (`→` `←` `↔` `—`) and label |
-| `consolidate` | Save several text memories (`static_card`s) in one call, related to each other (`#n` names the n-th one of the call) and to existing ones, each in the first free cell of a grid so they never overlap; a PKG name nobody has creates it |
-| `perceive` | Save a live memory: a card with its own GET or POST request (an http(s) address, a POST's JSON `body` of at most 16 KB, `json` read with jq or `html` read with CSS selectors, optional headers and query parameters, a refresh rate) that reads the address once and answers what it read; a read that fails keeps nothing. A header, query or body value written as `$NAME` uses the board credential of that name, so secrets never go through the agent |
-| `reconsolidate` | Change the title or text of several memories in one call; one that cannot be changed does not stop the others |
-| `associate` | Connect a memory to others, optionally with a label and a direction; an existing connection is updated, never duplicated |
+| `consolidate` | Save several text memories (`static_card`s) in one call, related to each other (`#n` names the n-th one of the call) and to existing ones, each in the first free cell of a grid so they never overlap; a PKG name nobody has creates it; each may have a card `color` |
+| `perceive` | Save a live memory: a card with its own GET or POST request (an http(s) address, a POST's JSON `body` of at most 16 KB, `json` read with jq or `html` read with CSS selectors, optional headers and query parameters, a refresh rate) that reads the address once and answers what it read; a read that fails keeps nothing. It may have a card `color`. A header, query or body value written as `$NAME` uses the board credential of that name, so secrets never go through the agent |
+| `reconsolidate` | Change the title, text or card `color` (`none` removes it) of several memories in one call; one that cannot be changed does not stop the others |
+| `associate` | Connect a memory to others, optionally with a label, a direction, a line `color` and a `width`; an existing connection is updated, never duplicated |
 | `dissociate` | Remove the connection between two memories |
 | `forget` | Delete a memory |
 

@@ -26,9 +26,11 @@ export type Strand = {
     id: UUID;
     source: UUID;
     target: UUID;
-    // Optional style; the tools only read and write these two.
+    // Optional style; the tools write all of it and read only the first two.
     label?: string;
     arrow?: StrandArrow;
+    color?: string;
+    width?: string;
 };
 
 export type Board = {
