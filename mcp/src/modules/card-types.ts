@@ -1,3 +1,5 @@
+import { requestBody, stringsOf } from "./live";
+
 // Card types an agent sets up for its person or a board (post-it templates):
 // the agent knows the API, the person then only fills in the fields, picking
 // their own credential where the type asks for one. A card type never holds a
@@ -27,6 +29,9 @@ export type CardTypeInput = {
     description?: string;
     title: string;
     url: string;
+    method?: "GET" | "POST";
+    // A POST's JSON body; a field in it is a whole string value "$name".
+    body?: unknown;
     response: "json" | "html";
     query: Record<string, string>;
     labels?: Record<string, string>;
@@ -56,6 +61,7 @@ export class CardTypeError extends Error {
 
 const FIELD_NAME = /^[a-z][a-z0-9_]*$/;
 const USED_FIELD = /\$[a-z][a-z0-9_]*/g;
+const BODY_FIELD = /^\$[a-z][a-z0-9_]*$/;
 
 /** A field's placeholder: "repo" or "$repo" is "$repo". */
 export function placeholder(name: string): string {
@@ -74,16 +80,22 @@ export function undeclared(input: CardTypeInput): string[] {
         input.fields.map((field) => placeholder(field.name)),
     );
     const used = [
-        input.url,
-        ...Object.values(input.queries ?? {}),
-        ...Object.values(input.headers ?? {}),
-    ].flatMap((value) => value.match(USED_FIELD) ?? []);
+        ...[
+            input.url,
+            ...Object.values(input.queries ?? {}),
+            ...Object.values(input.headers ?? {}),
+        ].flatMap((value) => value.match(USED_FIELD) ?? []),
+        ...(input.method === "POST" ? stringsOf(input.body) : []).filter(
+            (value) => BODY_FIELD.test(value),
+        ),
+    ];
     return [...new Set(used.filter((name) => !declared.has(name)))];
 }
 
 /** What POST /…/postit-templates takes for the card type. */
 export function cardTypeBody(input: CardTypeInput) {
     const outputs = Object.keys(input.query);
+    const body = requestBody(input);
     const vars = outputs.some((key) =>
         new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`).test(input.title),
     );
@@ -93,9 +105,10 @@ export function cardTypeBody(input: CardTypeInput) {
         title: { text: input.title, vars },
         resource: input.url,
         request: {
-            method: "GET",
+            method: input.method ?? "GET",
             headers: input.headers ?? {},
             queries: input.queries ?? {},
+            ...(body && { body }),
         },
         response: input.response,
         query: input.query,

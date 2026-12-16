@@ -50,6 +50,16 @@ export const schema = {
         .describe(
             "The http(s) address the cards read, without its query string. It may use a field as $name, e.g. https://api.github.com/repos/$repo",
         ),
+    method: z
+        .enum(["GET", "POST"])
+        .default("GET")
+        .describe("GET, or POST with a JSON body"),
+    body: z
+        .unknown()
+        .optional()
+        .describe(
+            'Only with POST: the JSON body, at most 16 KB. A whole string value may be a field, as "$name"; it is sent as text',
+        ),
     response: z
         .enum(["json", "html"])
         .default("json")
@@ -136,7 +146,7 @@ export const schema = {
 export const metadata: ToolMetadata = {
     name: "create_card_type",
     description:
-        "Sets up a card type: a ready-made card for an API that the person adds from the cards sidebar, filling in only its fields. Use a credential field for any key or token, never a secret in the card type. Try the request with try_request first. GET only. Tell the person what it will ask them for.",
+        "Sets up a card type: a ready-made card for an API that the person adds from the cards sidebar, filling in only its fields. Use a credential field for any key or token, never a secret in the card type. Try the request with try_request first. Tell the person what it will ask them for.",
     annotations: {
         title: "Set up a card type",
         readOnlyHint: false,
@@ -147,6 +157,9 @@ export const metadata: ToolMetadata = {
 };
 
 export default async function (input: InferSchema<typeof schema>) {
+    if (input.method !== "POST" && input.body !== undefined) {
+        return "A GET request carries no body: use method POST to send one.";
+    }
     let body;
     try {
         const missing = undeclared(input);

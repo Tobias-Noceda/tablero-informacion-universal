@@ -89,7 +89,7 @@ export function describeData(data: PostItData) {
 }
 
 // Every string value in a JSON document, at any depth (object keys excluded).
-function stringsOf(node: unknown): string[] {
+export function stringsOf(node: unknown): string[] {
     if (typeof node === "string") return [node];
     if (Array.isArray(node)) return node.flatMap(stringsOf);
     if (node && typeof node === "object")

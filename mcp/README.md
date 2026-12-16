@@ -42,7 +42,7 @@ Every request needs `Authorization: Bearer <token>`. The server forwards it unch
 Besides memories, an agent can set up **card types** (post-it templates) for its person or for a board: a ready-made card for an API it knows, which the person then adds from the cards sidebar filling in only its fields. A credential field is an empty slot each person fills with one of their own stored credentials, so a card type never holds a secret.
 
 - `try_request` makes a request once, as a card would, and answers its whole JSON (cut when long) without saving anything, to write jq expressions against the real answer (`POST /post-its/preview`, a few per minute).
-- `create_card_type` sets one up (`/users/me/postit-templates`, or a board's): URL, query string and headers (values may use a field as `$name`), the values it shows (jq or CSS) and the fields it asks for (`text`, `number`, `date`, `datetime`, `credential`). A `$name` no field declares is refused before asking the board; the board's own explanation of an invalid one is passed on.
+- `create_card_type` sets one up (`/users/me/postit-templates`, or a board's): URL, `GET` or `POST` with a JSON `body`, query string and headers (values may use a field as `$name`; in the body, a whole string value), the values it shows (jq or CSS) and the fields it asks for (`text`, `number`, `date`, `datetime`, `credential`). A `$name` no field declares is refused before asking the board; the board's own explanation of an invalid one is passed on.
 - `list_card_types` lists the person's own, or what a board may use; `delete_card_type` removes one.
 
 ## Tokens (developers)

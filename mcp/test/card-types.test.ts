@@ -35,6 +35,31 @@ const repo = {
     ],
 };
 
+describe("a POST card type", () => {
+    const post = {
+        ...repo,
+        method: "POST" as const,
+        body: { query: { repo: "$repo" }, price: "$5.00", first: 10 },
+    };
+
+    it("sends its body as JSON text", () => {
+        assert.deepEqual(cardTypeBody(post).request, {
+            method: "POST",
+            headers: repo.headers,
+            queries: {},
+            body: '{"query":{"repo":"$repo"},"price":"$5.00","first":10}',
+        });
+    });
+
+    it("must declare the fields its body uses", () => {
+        assert.deepEqual(undeclared(post), []);
+        assert.deepEqual(
+            undeclared({ ...post, body: [{ org: "$org" }, "for $you"] }),
+            ["$org"],
+        );
+    });
+});
+
 describe("cardTypeBody", () => {
     it("is a GET card type whose fields are placeholders", () => {
         assert.deepEqual(cardTypeBody(repo), {

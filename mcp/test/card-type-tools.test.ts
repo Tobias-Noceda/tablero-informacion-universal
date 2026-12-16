@@ -74,6 +74,16 @@ describe("create_card_type", () => {
         );
     });
 
+    it("refuses a body on a GET, before asking the board", async () => {
+        backend = fakeBackend({});
+
+        assert.match(
+            await createCardType({ ...input, method: "GET", body: { a: 1 } }),
+            /use method POST/,
+        );
+        assert.equal(backend.calls.length, 0);
+    });
+
     it("refuses a request that uses an undeclared field, before asking the board", async () => {
         backend = fakeBackend({});
 
