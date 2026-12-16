@@ -281,8 +281,7 @@
 		"forbidden": "The credential this card uses is no longer available to you.",
 		"delete": "Delete card",
 		"save_as_type": "Save as card type",
-		"save_as_type_hint": "Reuse this request as a card type: you name it and choose who can use it.",
-		"save_as_type_post": "Card types only make GET requests: this card sends a POST."
+		"save_as_type_hint": "Reuse this request as a card type: you name it and choose who can use it."
 	},
 	"board": {
 		"title": "Board configuration",
@@ -339,6 +338,7 @@
 		"queries": "Query string",
 		"headers": "Headers",
 		"request_hint": "Fixed values, or a form field key such as {example}.",
+		"body_hint": "Sent with the POST as application/json. To use a form field, write its key as a string value, like {example}: it is sent as text, even when the field is a number.",
 		"key": "Name",
 		"value": "Value",
 		"value_variable": "Value or $variable",

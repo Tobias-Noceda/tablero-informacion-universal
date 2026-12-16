@@ -440,7 +440,13 @@ export type WellKnown = {
 	title_es: string;
 	/** Empty for a card without a request, which answers with its params. */
 	resource: string;
-	request: { method: string; headers: Record<string, string> | null; queries: Record<string, string> | null };
+	request: {
+		method: string;
+		headers: Record<string, string> | null;
+		queries: Record<string, string> | null;
+		/** A POST's JSON body; only a post-it template has one. */
+		body?: string;
+	};
 	response: string;
 	query: Record<string, string> | null;
 	rate: number;
@@ -484,7 +490,13 @@ export type PostitTemplateBody = {
 	description?: string;
 	title: { text: string; vars: boolean };
 	resource: string;
-	request: { method: string; headers: Record<string, string>; queries: Record<string, string> };
+	request: {
+		method: OneOffMethod;
+		headers: Record<string, string>;
+		queries: Record<string, string>;
+		/** A POST's JSON body; a string value "$field" takes that field's value. */
+		body?: string;
+	};
 	response: 'json' | 'html';
 	query: Record<string, string>;
 	rate: number;

@@ -281,8 +281,7 @@
 		"forbidden": "La credencial que usa esta tarjeta ya no está disponible para vos.",
 		"delete": "Eliminar tarjeta",
 		"save_as_type": "Guardar como tipo de tarjeta",
-		"save_as_type_hint": "Reutilizá este pedido como tipo de tarjeta: le ponés nombre y elegís quién puede usarlo.",
-		"save_as_type_post": "Los tipos de tarjeta solo hacen pedidos GET: esta tarjeta manda un POST."
+		"save_as_type_hint": "Reutilizá este pedido como tipo de tarjeta: le ponés nombre y elegís quién puede usarlo."
 	},
 	"board": {
 		"title": "Configuración del tablero",
@@ -339,6 +338,7 @@
 		"queries": "Parámetros de la URL",
 		"headers": "Encabezados",
 		"request_hint": "Valores fijos, o la clave de un campo como {example}.",
+		"body_hint": "Se envía con el POST como application/json. Para usar un campo del formulario, escribí su clave como un valor de texto, por ejemplo {example}: se envía como texto, incluso si el campo es un número.",
 		"key": "Nombre",
 		"value": "Valor",
 		"value_variable": "Valor o $variable",
