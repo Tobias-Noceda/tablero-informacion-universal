@@ -231,3 +231,27 @@ func TestForBoardAndUsable(t *testing.T) {
 		t.Errorf("board type on another board: err = %v", err)
 	}
 }
+
+func TestSave_NormalizesTheRequest(t *testing.T) {
+	cases := map[string]struct {
+		sent, want models.Request
+	}{
+		"no method":       {models.Request{}, models.Request{Method: "GET"}},
+		"GET drops body":  {models.Request{Method: "GET", Body: "{}"}, models.Request{Method: "GET"}},
+		"lowercase POST":  {models.Request{Method: "post", Body: `{"a": 1}`}, models.Request{Method: "POST", Body: `{"a": 1}`}},
+		"POST blank body": {models.Request{Method: "POST", Body: " \n"}, models.Request{Method: "POST"}},
+	}
+	for name, tc := range cases {
+		f := setup(t)
+		sent := body()
+		sent.Request = tc.sent
+		saved, err := f.srv.Create(ana, f.scope(models.TemplateScopeUser), sent)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if saved.Request.Method != tc.want.Method || saved.Request.Body != tc.want.Body {
+			t.Errorf("%s: request = %+v, want %+v", name, saved.Request, tc.want)
+		}
+	}
+}

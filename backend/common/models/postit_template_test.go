@@ -88,6 +88,42 @@ func TestPostitTemplate_Validate(t *testing.T) {
 	}
 }
 
+func TestPostitTemplate_Validate_Post(t *testing.T) {
+	post := func(body string) PostitTemplate {
+		c := catFact()
+		c.Request = Request{Method: "POST", Body: body}
+		return c
+	}
+
+	for name, body := range map[string]string{
+		"no body":          "",
+		"fixed body":       `{"currency": "USD"}`,
+		"nested parameter": `{"legs": [{"limit": "$max"}]}`,
+		"not a name":       `{"price": "$5.00", "text": "pay $max now"}`,
+	} {
+		if err := post(body).Validate(); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+
+	for name, tc := range map[string]struct{ body, want string }{
+		"not JSON":    {`{"a": `, "JSON"},
+		"undeclared":  {`{"a": ["$other"]}`, "not a parameter"},
+		"user secret": {`{"key": "$MY_KEY"}`, "lowercase"},
+		"too large":   {`"` + strings.Repeat("a", MaxRequestBody) + `"`, "larger than"},
+	} {
+		if err := post(tc.body).Validate(); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want it to mention %q", name, err, tc.want)
+		}
+	}
+
+	other := catFact()
+	other.Request.Method = "PUT"
+	if err := other.Validate(); err == nil || !strings.Contains(err.Error(), "GET or POST") {
+		t.Errorf("PUT: err = %v", err)
+	}
+}
+
 func TestWellKnown_RefusesTemplateKeys(t *testing.T) {
 	wk := catFact().AsWellKnown()
 	wk.template = false
