@@ -4,12 +4,16 @@ import * as api from "../modules/api";
 
 import { z } from "zod";
 
-import { id } from "../modules/fields";
+import { COLORS, id } from "../modules/fields";
 
 const change = z.object({
     id: id("The memory ID"),
     title: z.string().trim().min(1).max(128).optional(),
     description: z.string().trim().optional(),
+    color: z
+        .enum([...COLORS, "none"])
+        .optional()
+        .describe("Card color, of any memory; none removes it"),
 });
 
 export const schema = {
@@ -32,7 +36,12 @@ export const metadata: ToolMetadata = {
     },
 };
 
-async function update({ id, title, description }: z.infer<typeof change>) {
+async function update({
+    id,
+    title,
+    description,
+    color,
+}: z.infer<typeof change>) {
     if (title) {
         await api.patch(`/v1/post-its/${id}/title`, {
             title: { text: title, vars: false },
@@ -41,6 +50,12 @@ async function update({ id, title, description }: z.infer<typeof change>) {
     if (description) {
         await api.patch(`/v1/post-its/${id}/settings`, {
             params: { text: description },
+        });
+    }
+    if (color) {
+        // The backend resets a style field sent empty.
+        await api.patch(`/v1/post-its/${id}/style`, {
+            color: color === "none" ? "" : color,
         });
     }
 }

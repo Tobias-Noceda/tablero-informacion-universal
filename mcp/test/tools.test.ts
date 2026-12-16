@@ -231,6 +231,47 @@ describe("consolidate", () => {
         assert.match(out, new RegExp(`in Faro \\(${BOARD}\\)`));
     });
 
+    it("colours only the memories given a color", async () => {
+        let next = 0;
+        const made = [C, D];
+        backend = fakeBackend({
+            [`GET /api/v1/boards/${BOARD}`]: {
+                json: { id: BOARD, name: "Faro", postits: [], strands: [] },
+            },
+            "POST /api/v1/post-its": () => ({
+                status: 201,
+                json: { id: made[next++] },
+            }),
+            "PATCH /api/v1/post-its/*/position": { status: 204 },
+            "PATCH /api/v1/post-its/*/style": { json: {} },
+        });
+
+        await consolidate({
+            pkg: BOARD,
+            memories: [
+                { title: "x", description: "y", relevant: [] },
+                { title: "z", description: "w", relevant: [], color: "blue" },
+            ],
+        });
+
+        assert.deepEqual(
+            backend.calls
+                .filter((c) => c.path.endsWith("/style"))
+                .map((c) => [c.path, c.body]),
+            [[`/api/v1/post-its/${D}/style`, { color: "blue" }]],
+        );
+    });
+
+    it("refuses a color outside the palette", () => {
+        const memory = { title: "x", description: "y", color: "teal" };
+        assert.equal(
+            z
+                .object(consolidateSchema)
+                .safeParse({ pkg: BOARD, memories: [memory] }).success,
+            false,
+        );
+    });
+
     it("refuses a #n past the memories sent, before saving any", async () => {
         backend = fakeBackend({
             [`GET /api/v1/boards/${BOARD}`]: {
@@ -291,6 +332,27 @@ describe("reconsolidate", () => {
                     `/api/v1/post-its/${B}/settings`,
                     { params: { text: "New text" } },
                 ],
+            ],
+        );
+    });
+
+    it("sets a color, and removes it with none", async () => {
+        backend = fakeBackend({
+            "PATCH /api/v1/post-its/*/style": { json: {} },
+        });
+
+        await reconsolidate({
+            memories: [
+                { id: A, color: "red" },
+                { id: B, color: "none" },
+            ],
+        });
+
+        assert.deepEqual(
+            backend.calls.map((c) => [c.path, c.body]),
+            [
+                [`/api/v1/post-its/${A}/style`, { color: "red" }],
+                [`/api/v1/post-its/${B}/style`, { color: "" }],
             ],
         );
     });
@@ -522,6 +584,22 @@ describe("perceive", () => {
             Authorization: "$KEY",
         });
         assert.deepEqual(backend.to("PATCH")[0].body, { x: 5, y: 6 });
+    });
+
+    it("colours the card when given a color", async () => {
+        backend = fakeBackend({
+            "POST /api/v1/post-its": { status: 201, json: { id: C } },
+            [`GET /api/v1/post-its/${C}`]: { json: { usd: 1 } },
+            [`PATCH /api/v1/post-its/${C}/position`]: { status: 204 },
+            [`PATCH /api/v1/post-its/${C}/style`]: { json: {} },
+        });
+
+        await perceive({ ...memory, relevant: [], color: "green" });
+
+        assert.deepEqual(
+            backend.to(`PATCH /api/v1/post-its/${C}/style`)[0]?.body,
+            { color: "green" },
+        );
     });
 
     it("does not keep a card that cannot read its address, and names the credentials it needs", async () => {

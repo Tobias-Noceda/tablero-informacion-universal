@@ -16,7 +16,7 @@ import { idOf, PKG } from "../modules/pkgs";
 
 import { z } from "zod";
 
-import { id } from "../modules/fields";
+import { COLORS, id } from "../modules/fields";
 
 const fields = z
     .record(z.string().trim().min(1), z.string())
@@ -76,6 +76,7 @@ export const schema = {
         })
         .optional()
         .describe("Pixels; omit to auto-place"),
+    color: z.enum(COLORS).optional().describe("Card color"),
 };
 
 export const metadata: ToolMetadata = {
@@ -104,6 +105,7 @@ export default async function ({
     rate,
     relevant,
     position,
+    color,
 }: InferSchema<typeof schema>) {
     const board_id = await idOf(pkg);
     if (method === "GET" && body !== undefined) {
@@ -149,6 +151,9 @@ export default async function ({
         `/v1/post-its/${postit.id}/position`,
         await placeOn(board_id, position),
     );
+    if (color) {
+        await api.patch(`/v1/post-its/${postit.id}/style`, { color });
+    }
     await Promise.all(
         relevant.map((target) =>
             api.post(`/v1/boards/${board_id}/strands`, {

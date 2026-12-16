@@ -7,7 +7,7 @@ import { freeSpot } from "../modules/place";
 
 import { z } from "zod";
 
-import { isId } from "../modules/fields";
+import { COLORS, isId } from "../modules/fields";
 import { pkgFor } from "../modules/pkgs";
 
 // A related memory: an existing one by ID, or "#n" for the n-th memory saved
@@ -33,6 +33,7 @@ const memory = z.object({
         .max(80)
         .optional()
         .describe('Names its relations, read from it, e.g. "depends on"'),
+    color: z.enum(COLORS).optional().describe("Card color"),
 });
 
 export const schema = {
@@ -83,6 +84,11 @@ export default async function ({ pkg, memories }: InferSchema<typeof schema>) {
         const spot = freeSpot(taken);
         taken.push(spot);
         await api.patch(`/v1/post-its/${postit.id}/position`, spot);
+        if (item.color) {
+            await api.patch(`/v1/post-its/${postit.id}/style`, {
+                color: item.color,
+            });
+        }
         created.push(postit.id);
     }
 
