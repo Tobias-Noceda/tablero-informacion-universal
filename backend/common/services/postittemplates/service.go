@@ -3,7 +3,6 @@ package postittemplates
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/Secreto31126/tesis/common/infrastructure"
@@ -218,7 +217,7 @@ func usableScopes(principal models.Principal, board *models.Board) []models.Post
 }
 
 func (srv *Service) save(principal models.Principal, body models.PostitTemplate, now time.Time) (*models.PostitTemplate, error) {
-	body.Request = normalized(body.Request)
+	body.Request = body.Request.Normalized()
 	body.UpdatedBy, body.UpdatedAt = principal.ID, now
 
 	if err := body.Validate(); err != nil {
@@ -228,19 +227,6 @@ func (srv *Service) save(principal models.Principal, body models.PostitTemplate,
 		return nil, err
 	}
 	return &body, nil
-}
-
-// normalized is a template's request as it is stored: GET unless it says
-// otherwise, and a body only on a POST that has one.
-func normalized(request models.Request) models.Request {
-	request.Method = strings.ToUpper(request.Method)
-	if request.Method == "" {
-		request.Method = "GET"
-	}
-	if request.Method == "GET" || strings.TrimSpace(request.Body) == "" {
-		request.Body = ""
-	}
-	return request
 }
 
 func (srv *Service) find(key string) (*models.PostitTemplate, error) {

@@ -145,6 +145,25 @@ func TestPut_ValidatesAndStamps(t *testing.T) {
 	}
 }
 
+func TestPut_StoresAPostRequest(t *testing.T) {
+	srv, _ := newService()
+
+	wk := builtin(t, "temperature")
+	wk.Request = models.Request{Method: "post", Body: `{"unit": "celsius"}`}
+	got, err := srv.Put(admin, "by_post", wk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Request.Method != "POST" || got.Request.Body != `{"unit": "celsius"}` {
+		t.Errorf("request = %+v", got.Request)
+	}
+
+	wk.Request.Method = "GET"
+	if got, err = srv.Put(admin, "by_post", wk); err != nil || got.Request.Body != "" {
+		t.Errorf("GET kept a body: %+v, err = %v", got, err)
+	}
+}
+
 func TestDelete_TombstoneSurvivesSeedAndRestores(t *testing.T) {
 	srv, store := newService()
 

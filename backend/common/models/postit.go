@@ -2,8 +2,10 @@ package models
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -13,6 +15,37 @@ type Request struct {
 	Headers map[string]string `bson:"headers" json:"headers"`
 	Queries map[string]string `bson:"queries" json:"queries"`
 	Body    string            `bson:"body,omitempty" json:"body"`
+}
+
+// Normalized is the request as it is stored: GET unless it says
+// otherwise, and a body only on a POST that has one.
+func (r Request) Normalized() Request {
+	r.Method = strings.ToUpper(r.Method)
+	if r.Method == "" {
+		r.Method = "GET"
+	}
+	if r.Method == "GET" || strings.TrimSpace(r.Body) == "" {
+		r.Body = ""
+	}
+	return r
+}
+
+// Validate checks a normalized request: GET or POST, and a body that is one
+// JSON document of at most MaxRequestBody bytes.
+func (r Request) Validate() error {
+	if r.Method != "GET" && r.Method != "POST" {
+		return errors.New("request method must be GET or POST")
+	}
+	if r.Body == "" {
+		return nil
+	}
+	if len(r.Body) > MaxRequestBody {
+		return fmt.Errorf("the request body is larger than %d bytes", MaxRequestBody)
+	}
+	if _, err := BodyStrings(r.Body); err != nil {
+		return errors.New("the request body must be one JSON document")
+	}
+	return nil
 }
 
 type PostIts struct {

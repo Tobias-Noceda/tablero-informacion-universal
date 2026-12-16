@@ -91,3 +91,53 @@ func TestExecutePostIt_PostTemplateFillsItsBody(t *testing.T) {
 		t.Error("the card kept the secret's value")
 	}
 }
+
+// The platform's credential reaches a catalogue card's POST body too, and
+// the stored card never holds it.
+func TestExecutePostIt_PostWellKnownUsesThePlatformCredential(t *testing.T) {
+	store := builtins()
+	if err := store.PutWellKnown(&models.WellKnown{
+		Key:           "by_post",
+		TitleEn:       "{{price}}",
+		Resource:      "https://api.example.com/price",
+		Request:       models.Request{Method: "POST", Body: `{"auth": {"key": "$api_key"}}`},
+		Response:      "json",
+		Query:         map[string]string{"price": ".price"},
+		Rate:          600,
+		SystemSecrets: map[string]models.SystemSecretName{"$api_key": models.SystemNasaApiKey},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	db := boardOf(boardOwner)
+	db.CreatePostItFn = func(p *models.PostIts, _ models.BoardPostItTitle, _ string, _ models.Position) (*models.PostIts, error) {
+		return p, nil
+	}
+	cache := &mocks.MockCache{FindPostItResultFn: func(uuid.UUID) (*infrastructure.CardResult, error) {
+		return nil, errors.New("miss")
+	}}
+	resolver := &mocks.MockSecretResolver{ResolveFn: func(models.SecretScope, []string) (map[string]string, error) {
+		return map[string]string{"$" + string(models.SystemNasaApiKey): "platform-key"}, nil
+	}}
+	var body string
+	run := &mocks.MockExecuter{ExecuteFn: func(p *models.PostIts) (any, error) {
+		var err error
+		body, err = models.ReplaceBodyStrings(p.Request.Body, p.Params)
+		return map[string]any{"price": 1}, err
+	}}
+	svc := New(db, cache, run, resolver, access.New(nil), store, nil, mocks.StaticEntitlements{}, &mocks.CountingLimiter{})
+
+	card, err := svc.CreatePostIt(boardOwner, nil, &models.PostIts{Board: uuid.New(), WellKnown: "by_post"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ExecutePostIt(card); err != nil {
+		t.Fatal(err)
+	}
+	if body != `{"auth":{"key":"platform-key"}}` {
+		t.Errorf("body = %s", body)
+	}
+	if stored, _ := json.Marshal(card); strings.Contains(string(stored), "platform-key") {
+		t.Error("the card kept the platform's credential")
+	}
+}

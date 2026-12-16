@@ -444,7 +444,7 @@ export type WellKnown = {
 		method: string;
 		headers: Record<string, string> | null;
 		queries: Record<string, string> | null;
-		/** A POST's JSON body; only a post-it template has one. */
+		/** A POST's JSON body, empty on a GET. */
 		body?: string;
 	};
 	response: string;

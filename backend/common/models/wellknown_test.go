@@ -40,13 +40,19 @@ func TestWellKnownValidate(t *testing.T) {
 	}
 
 	cases := map[string]func(*WellKnown){
-		"bad key":               func(wk *WellKnown) { wk.Key = "Bad-Key" },
-		"missing name":          func(wk *WellKnown) { wk.NameEs = " " },
-		"missing title":         func(wk *WellKnown) { wk.TitleEs = "" },
-		"negative rate":         func(wk *WellKnown) { wk.Rate = -1 },
-		"non-http resource":     func(wk *WellKnown) { wk.Resource = "file:///etc/passwd" },
-		"bad response":          func(wk *WellKnown) { wk.Response = "xml" },
-		"non-GET":               func(wk *WellKnown) { wk.Request.Method = "POST" },
+		"bad key":           func(wk *WellKnown) { wk.Key = "Bad-Key" },
+		"missing name":      func(wk *WellKnown) { wk.NameEs = " " },
+		"missing title":     func(wk *WellKnown) { wk.TitleEs = "" },
+		"negative rate":     func(wk *WellKnown) { wk.Rate = -1 },
+		"non-http resource": func(wk *WellKnown) { wk.Resource = "file:///etc/passwd" },
+		"bad response":      func(wk *WellKnown) { wk.Response = "xml" },
+		"other method":      func(wk *WellKnown) { wk.Request.Method = "PUT" },
+		"undeclared in body": func(wk *WellKnown) {
+			wk.Request.Method, wk.Request.Body = "POST", `{"key": "$token"}`
+		},
+		"body not JSON": func(wk *WellKnown) {
+			wk.Request.Method, wk.Request.Body = "POST", "coin=$coin"
+		},
 		"no query":              func(wk *WellKnown) { wk.Query = nil; wk.Outputs = nil },
 		"output/query mismatch": func(wk *WellKnown) { wk.Query = map[string]string{"other": ".x"} },
 		"extra output": func(wk *WellKnown) {
@@ -83,6 +89,23 @@ func TestWellKnownValidate(t *testing.T) {
 				t.Error("accepted")
 			}
 		})
+	}
+}
+
+// A POST's body may name a parameter or a platform credential.
+func TestWellKnownValidate_Post(t *testing.T) {
+	wk := validWellKnown()
+	wk.Request = Request{Method: "POST", Body: `{"ids": ["$coin"], "key": "$api_key"}`}
+	if err := wk.Validate(); err != nil {
+		t.Fatalf("POST refused: %v", err)
+	}
+
+	card, _, err := wk.Instantiate(map[string]string{"$day": "today"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if card.Request.Method != "POST" || card.Request.Body != wk.Request.Body {
+		t.Errorf("card request = %+v", card.Request)
 	}
 }
 

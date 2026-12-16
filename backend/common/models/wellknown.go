@@ -259,13 +259,8 @@ func (wk WellKnown) Validate() error {
 	if wk.Response != "json" && wk.Response != "html" {
 		return errors.New("response must be json or html")
 	}
-	// Only a post-it template may POST: the catalogue's types read with GET.
-	switch {
-	case wk.Request.Method == "GET":
-	case !wk.template:
-		return errors.New("request method must be GET")
-	case wk.Request.Method != "POST":
-		return errors.New("request method must be GET or POST")
+	if err := wk.Request.Validate(); err != nil {
+		return err
 	}
 	if len(wk.Query) == 0 {
 		return errors.New("query is required")
@@ -299,15 +294,12 @@ func (wk WellKnown) Validate() error {
 		}
 	}
 
-	if wk.Request.Method != "POST" || wk.Request.Body == "" {
+	if wk.Request.Body == "" {
 		return nil
-	}
-	if len(wk.Request.Body) > MaxRequestBody {
-		return fmt.Errorf("the request body is larger than %d bytes", MaxRequestBody)
 	}
 	values, err := BodyStrings(wk.Request.Body)
 	if err != nil {
-		return errors.New("the request body must be one JSON document")
+		return err
 	}
 	for _, value := range values {
 		if !bodyName.MatchString(value) {
