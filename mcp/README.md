@@ -12,7 +12,7 @@ An [xmcp](https://xmcp.dev) server (Streamable HTTP, `/mcp`) that lets an agent 
 | `consolidate` | Save several text memories (`static_card`s) in one call, related to each other (`#n` names the n-th one of the call) and to existing ones, each in the first free cell of a grid so they never overlap; a PKG name nobody has creates it; each may have a card `color` |
 | `perceive` | Save a live memory: a card with its own GET or POST request (an http(s) address, a POST's JSON `body` of at most 16 KB, `json` read with jq or `html` read with CSS selectors, optional headers and query parameters, a refresh rate) that reads the address once and answers what it read; a read that fails keeps nothing. It may have a card `color`. A header, query or body value written as `$NAME` uses the board credential of that name, so secrets never go through the agent |
 | `reconsolidate` | Change the title, text or card `color` (`none` removes it) of several memories in one call; one that cannot be changed does not stop the others |
-| `associate` | Connect a memory to others, optionally with a label and a direction; an existing connection is updated, never duplicated |
+| `associate` | Connect a memory to others, optionally with a label, a direction, a line `color` and a `width`; an existing connection is updated, never duplicated |
 | `dissociate` | Remove the connection between two memories |
 | `forget` | Delete a memory |
 

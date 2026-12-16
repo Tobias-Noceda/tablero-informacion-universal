@@ -33,7 +33,7 @@ const memory = z.object({
         .max(80)
         .optional()
         .describe('Names its relations, read from it, e.g. "depends on"'),
-    color: z.enum(COLORS).optional().describe("Card color"),
+    color: z.enum(COLORS).optional(),
 });
 
 export const schema = {

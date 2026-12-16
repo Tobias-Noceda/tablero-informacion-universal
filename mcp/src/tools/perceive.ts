@@ -76,7 +76,7 @@ export const schema = {
         })
         .optional()
         .describe("Pixels; omit to auto-place"),
-    color: z.enum(COLORS).optional().describe("Card color"),
+    color: z.enum(COLORS).optional(),
 };
 
 export const metadata: ToolMetadata = {

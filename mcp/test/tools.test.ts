@@ -422,6 +422,29 @@ describe("associate", () => {
         assert.equal(backend.to("POST").length, 0);
     });
 
+    it("sets the color and width of new and existing strands", async () => {
+        backend = fakeBackend(
+            boardWith([{ id: "s1", source: A, target: B, label: "kept" }]),
+        );
+
+        await associate({
+            pkg: BOARD,
+            id: A,
+            relevant: [B, C],
+            color: "red",
+            width: "thick",
+        });
+
+        assert.deepEqual(
+            backend.to("PATCH").map((c) => c.body),
+            [{ color: "red", width: "thick" }],
+        );
+        assert.deepEqual(
+            backend.to("POST").map((c) => c.body),
+            [{ source: A, target: C, color: "red", width: "thick" }],
+        );
+    });
+
     it("leaves an existing strand alone when nothing about its style is given", async () => {
         backend = fakeBackend(
             boardWith([{ id: "s1", source: A, target: B, label: "kept" }]),
