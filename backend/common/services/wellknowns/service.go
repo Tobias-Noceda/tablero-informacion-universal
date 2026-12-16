@@ -65,6 +65,7 @@ func (srv *Service) Put(principal models.Principal, key string, wk models.WellKn
 	}
 
 	wk.Key = key
+	wk.Request = wk.Request.Normalized()
 	if err := wk.Validate(); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}

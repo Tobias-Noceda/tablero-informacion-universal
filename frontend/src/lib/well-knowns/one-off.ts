@@ -66,20 +66,19 @@ function rowsOf(
 	});
 }
 
-// The credentials a JSON body names, as whole string values "$NAME", at any
-// depth; null when the body is not JSON.
-export function bodyCredentialNames(body: string): string[] | null {
+// Every string value in a JSON body, at any depth (object keys excluded);
+// null when the body is not JSON.
+export function bodyStrings(body: string): string[] | null {
 	let document: unknown;
 	try {
 		document = JSON.parse(body);
 	} catch {
 		return null;
 	}
-	const names = new Set<string>();
+	const found: string[] = [];
 	const walk = (node: unknown) => {
 		if (typeof node === 'string') {
-			const name = SECRET_REF.exec(node)?.[1];
-			if (name) names.add(name);
+			found.push(node);
 		} else if (Array.isArray(node)) {
 			node.forEach(walk);
 		} else if (node && typeof node === 'object') {
@@ -87,7 +86,14 @@ export function bodyCredentialNames(body: string): string[] | null {
 		}
 	};
 	walk(document);
-	return [...names];
+	return found;
+}
+
+// The credentials a JSON body names, as whole string values "$NAME"; null
+// when the body is not JSON.
+export function bodyCredentialNames(body: string): string[] | null {
+	const names = bodyStrings(body)?.flatMap((value) => SECRET_REF.exec(value)?.[1] ?? []);
+	return names ? [...new Set(names)] : null;
 }
 
 // The body with a credential inserted at the cursor, as a JSON string, and

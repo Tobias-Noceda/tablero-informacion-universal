@@ -37,24 +37,9 @@ func validateOneOff(postIt *models.PostIts) error {
 		return invalidOneOff("resource must be an http(s) URL")
 	}
 
-	switch strings.ToUpper(postIt.Request.Method) {
-	case "", "GET":
-		postIt.Request.Method = "GET"
-		postIt.Request.Body = ""
-	case "POST":
-		postIt.Request.Method = "POST"
-		if strings.TrimSpace(postIt.Request.Body) == "" {
-			postIt.Request.Body = ""
-			break
-		}
-		if len(postIt.Request.Body) > models.MaxRequestBody {
-			return invalidOneOff("the request body is larger than %d bytes", models.MaxRequestBody)
-		}
-		if _, err := models.BodyStrings(postIt.Request.Body); err != nil {
-			return invalidOneOff("the request body must be one JSON document")
-		}
-	default:
-		return invalidOneOff("request method must be GET or POST")
+	postIt.Request = postIt.Request.Normalized()
+	if err := postIt.Request.Validate(); err != nil {
+		return invalidOneOff("%v", err)
 	}
 
 	if postIt.Response != "json" && postIt.Response != "html" {

@@ -35,8 +35,17 @@ describe('bodyOf', () => {
 		});
 	});
 
-	it('round-trips through a stored definition', () => {
-		const body = bodyOf(catFact());
+	it('sends the body of a POST, and none on a GET', () => {
+		const draft = { ...catFact(), body: ' {"limit": "$max"} ' };
+		expect(bodyOf({ ...draft, method: 'POST' }).request).toMatchObject({
+			method: 'POST',
+			body: '{"limit": "$max"}'
+		});
+		expect(bodyOf(draft).request).not.toHaveProperty('body');
+	});
+
+	it.each(['GET', 'POST'] as const)('round-trips a %s through a stored definition', (method) => {
+		const body = bodyOf({ ...catFact(), method, body: '{"limit": "$max"}' });
 		const stored: PostitTemplate = {
 			...body,
 			key: 'custom_x',
@@ -75,6 +84,21 @@ describe('problems', () => {
 			'undeclared:$token',
 			'title'
 		]);
+	});
+
+	it('checks a POST body: JSON, small, and only declared fields', () => {
+		const post = (body: string) => problems({ ...catFact(), method: 'POST', body });
+
+		expect(post('')).toEqual([]);
+		expect(post('{"limit": "$max", "price": "$5.00"}')).toEqual([]);
+		expect(post('{"limit": ')).toEqual([{ code: 'body_json' }]);
+		expect(post('{"a": ["$other", "$MY_KEY"]}')).toEqual([
+			{ code: 'undeclared', value: '$other' },
+			{ code: 'undeclared', value: '$MY_KEY' }
+		]);
+		expect(post(JSON.stringify('a'.repeat(16 << 10)))).toEqual([{ code: 'body_size' }]);
+		// A GET sends no body, so what was typed does not matter.
+		expect(problems({ ...catFact(), body: '{' })).toEqual([]);
 	});
 
 	it('needs at least one output', () => {

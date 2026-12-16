@@ -217,9 +217,7 @@ func usableScopes(principal models.Principal, board *models.Board) []models.Post
 }
 
 func (srv *Service) save(principal models.Principal, body models.PostitTemplate, now time.Time) (*models.PostitTemplate, error) {
-	if body.Request.Method == "" {
-		body.Request.Method = "GET"
-	}
+	body.Request = body.Request.Normalized()
 	body.UpdatedBy, body.UpdatedAt = principal.ID, now
 
 	if err := body.Validate(); err != nil {

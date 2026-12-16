@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { emptyOneOff, type OneOffDraft } from './one-off';
-import { canBecomeTemplate, nameFrom, templateDraftFrom } from './one-off-template';
+import { nameFrom, templateDraftFrom } from './one-off-template';
 
 function card(edit: Partial<OneOffDraft> = {}): OneOffDraft {
 	return {
@@ -50,6 +50,29 @@ describe('templateDraftFrom', () => {
 		]);
 	});
 
+	it('keeps a POST body, each credential in it as a parameter', () => {
+		const draft = templateDraftFrom(
+			card({
+				method: 'POST',
+				body: '{ "$KEY": 1, "key": "$KEY", "again": ["$KEY"], "other": "$KEY_2" }',
+				headers: [{ key: 'X-Key', value: '', credential: true, secret: 'mine:X' }]
+			})
+		);
+		expect(draft.method).toBe('POST');
+		expect(draft.body).toBe(
+			'{ "$KEY": 1, "key": "$credential_2", "again": ["$credential_2"], "other": "$credential_3" }'
+		);
+		expect(draft.parameters.map((p) => [p.key, p.label])).toEqual([
+			['$credential', 'X-Key'],
+			['$credential_2', 'KEY'],
+			['$credential_3', 'KEY_2']
+		]);
+	});
+
+	it('leaves out the body of a GET card', () => {
+		expect(templateDraftFrom(card({ body: '{"a": 1}' }))).toMatchObject({ method: 'GET', body: '' });
+	});
+
 	it('leaves out empty rows, but keeps one output row to fill in', () => {
 		const draft = templateDraftFrom(
 			card({
@@ -67,12 +90,5 @@ describe('nameFrom', () => {
 		expect(nameFrom('{{city}} weather: {{temp}}°C')).toBe('weather: °C');
 		expect(nameFrom('Price {{p}}')).toBe('Price');
 		expect(nameFrom('{{only}}')).toBe('');
-	});
-});
-
-describe('canBecomeTemplate', () => {
-	it('takes GET requests only', () => {
-		expect(canBecomeTemplate({ method: 'GET' })).toBe(true);
-		expect(canBecomeTemplate({ method: 'POST' })).toBe(false);
 	});
 });

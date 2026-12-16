@@ -2,12 +2,7 @@
 // The template form opens filled in from the card, to be named and checked.
 
 import type { Draft, ParameterRow, Row } from './draft';
-import type { OneOffDraft, ValueRow } from './one-off';
-
-/** Card types only send GET requests (the backend refuses anything else). */
-export function canBecomeTemplate(card: Pick<OneOffDraft, 'method'>): boolean {
-	return card.method === 'GET';
-}
+import { bodyCredentialNames, type OneOffDraft, type ValueRow } from './one-off';
 
 /** A name to start from: the card's title without its {{values}}. */
 export function nameFrom(title: string): string {
@@ -26,25 +21,28 @@ export function nameFrom(title: string): string {
  */
 export function templateDraftFrom(card: OneOffDraft): Draft {
 	const parameters: ParameterRow[] = [];
+	const credential = (label: string) => {
+		const key = parameters.length === 0 ? '$credential' : `$credential_${parameters.length + 1}`;
+		parameters.push({ key, label, type: 'secret', placeholder: '', default: '' });
+		return key;
+	};
 	const values = (list: ValueRow[]): Row[] =>
 		list
 			.filter((row) => row.key.trim())
 			.map((row) => {
 				if (!row.credential) return { key: row.key.trim(), value: row.value.trim() };
-				const key =
-					parameters.length === 0 ? '$credential' : `$credential_${parameters.length + 1}`;
-				parameters.push({
-					key,
-					label: row.key.trim(),
-					type: 'secret',
-					placeholder: '',
-					default: ''
-				});
-				return { key: row.key.trim(), value: key };
+				return { key: row.key.trim(), value: credential(row.key.trim()) };
 			});
 
 	const headers = values(card.headers);
 	const queries = values(card.queries);
+	// Edited as text, so the body keeps how it was written. A name followed by
+	// a colon is an object key, never a credential.
+	let body = card.method === 'POST' ? card.body : '';
+	for (const name of bodyCredentialNames(body) ?? []) {
+		const key = credential(name);
+		body = body.replace(new RegExp(`"\\$${name}"(?!\\s*:)`, 'g'), () => `"${key}"`);
+	}
 	const outputs = card.outputs
 		.filter((output) => output.key.trim() || output.query.trim())
 		.map((output) => ({
@@ -58,6 +56,8 @@ export function templateDraftFrom(card: OneOffDraft): Draft {
 		name: nameFrom(card.title),
 		description: '',
 		resource: card.resource.trim(),
+		method: card.method,
+		body,
 		response: card.response,
 		rate: card.rate,
 		headers,

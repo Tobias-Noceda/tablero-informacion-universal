@@ -1,5 +1,11 @@
 import { analyzeTitle } from '$lib/title';
-import type { PostitTemplate, PostitTemplateBody, PostitTemplateParameter } from '$types/api';
+import type {
+	OneOffMethod,
+	PostitTemplate,
+	PostitTemplateBody,
+	PostitTemplateParameter
+} from '$types/api';
+import { bodyStrings, MAX_REQUEST_BODY } from './one-off';
 
 // The post-it template form's state, and what it sends. Kept apart from the
 // component so the rules the backend enforces can be mirrored and tested.
@@ -18,6 +24,9 @@ export type Draft = {
 	name: string;
 	description: string;
 	resource: string;
+	method: OneOffMethod;
+	// A POST's JSON body as typed; a field in it is a string value "$name".
+	body: string;
 	response: 'json' | 'html';
 	rate: number;
 	headers: Row[];
@@ -28,12 +37,16 @@ export type Draft = {
 };
 
 export const PLACEHOLDER = /^\$[a-z][a-z0-9_]*$/;
+// A string of a JSON body meant as a field: a text such as "$5.00" is not.
+const BODY_NAME = /^\$[A-Za-z][A-Za-z0-9_]*$/;
 
 export function emptyDraft(): Draft {
 	return {
 		name: '',
 		description: '',
 		resource: '',
+		method: 'GET',
+		body: '',
 		response: 'json',
 		rate: 600,
 		headers: [],
@@ -55,6 +68,8 @@ export function draftFrom(template: PostitTemplate): Draft {
 		name: template.name,
 		description: template.description ?? '',
 		resource: template.resource,
+		method: template.request.method === 'POST' ? 'POST' : 'GET',
+		body: template.request.body ?? '',
 		response: template.response,
 		rate: template.rate,
 		headers: rows(template.request.headers),
@@ -79,6 +94,7 @@ export function draftFrom(template: PostitTemplate): Draft {
 export function bodyOf(draft: Draft): PostitTemplateBody {
 	const outputs = draft.outputs.map((o) => ({ ...o, key: o.key.trim() }));
 	const title = draft.title.trim();
+	const body = draft.method === 'POST' ? draft.body.trim() : '';
 	return {
 		name: draft.name.trim(),
 		description: draft.description.trim() || undefined,
@@ -90,7 +106,12 @@ export function bodyOf(draft: Draft): PostitTemplateBody {
 			).vars
 		},
 		resource: draft.resource.trim(),
-		request: { method: 'GET', headers: record(draft.headers), queries: record(draft.queries) },
+		request: {
+			method: draft.method,
+			headers: record(draft.headers),
+			queries: record(draft.queries),
+			...(body && { body })
+		},
 		response: draft.response,
 		query: Object.fromEntries(outputs.map((o) => [o.key, o.query.trim()])),
 		rate: Math.max(0, Math.round(Number(draft.rate) || 0)),
@@ -118,7 +139,9 @@ export type Problem =
 				| 'output_query'
 				| 'param_label'
 				| 'output_label'
-				| 'title';
+				| 'title'
+				| 'body_json'
+				| 'body_size';
 	  }
 	| { code: 'param_key' | 'output_key' | 'duplicate' | 'undeclared'; value: string };
 
@@ -159,6 +182,16 @@ export function problems(draft: Draft): Problem[] {
 		...Object.values(body.request.queries)
 	]) {
 		if (value.startsWith('$') && !params.has(value)) found.push({ code: 'undeclared', value });
+	}
+
+	if (body.request.body) {
+		const values = bodyStrings(body.request.body);
+		if (values === null) found.push({ code: 'body_json' });
+		if (new TextEncoder().encode(body.request.body).length > MAX_REQUEST_BODY)
+			found.push({ code: 'body_size' });
+		for (const value of values ?? []) {
+			if (BODY_NAME.test(value) && !params.has(value)) found.push({ code: 'undeclared', value });
+		}
 	}
 
 	const title = analyzeTitle(body.title.text, [...outputs]);

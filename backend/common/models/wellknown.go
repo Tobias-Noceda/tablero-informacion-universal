@@ -121,6 +121,9 @@ var (
 
 	wellKnownKey = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 	placeholder  = regexp.MustCompile(`^\$[a-z][a-z0-9_]*$`)
+	// bodyName is a string of a JSON body meant as a name, so a text such as
+	// "$5.00" is sent as it is.
+	bodyName = regexp.MustCompile(`^\$[A-Za-z][A-Za-z0-9_]*$`)
 )
 
 // Instantiate builds the post-it a new card stores, with params overriding
@@ -256,8 +259,8 @@ func (wk WellKnown) Validate() error {
 	if wk.Response != "json" && wk.Response != "html" {
 		return errors.New("response must be json or html")
 	}
-	if wk.Request.Method != "GET" {
-		return errors.New("request method must be GET")
+	if err := wk.Request.Validate(); err != nil {
+		return err
 	}
 	if len(wk.Query) == 0 {
 		return errors.New("query is required")
@@ -271,17 +274,39 @@ func (wk WellKnown) Validate() error {
 		}
 	}
 
+	declared := func(field, value string) error {
+		if !placeholder.MatchString(value) {
+			return fmt.Errorf("%s: %q must be a lowercase placeholder", field, value)
+		}
+		if _, system := wk.SystemSecrets[value]; !params[value] && !system {
+			return fmt.Errorf("%s: %q is neither a parameter nor a system secret", field, value)
+		}
+		return nil
+	}
 	for _, source := range []map[string]string{wk.Request.Headers, wk.Request.Queries} {
 		for field, value := range source {
 			if !strings.HasPrefix(value, "$") {
 				continue
 			}
-			if !placeholder.MatchString(value) {
-				return fmt.Errorf("%s: %q must be a lowercase placeholder", field, value)
+			if err := declared(field, value); err != nil {
+				return err
 			}
-			if _, system := wk.SystemSecrets[value]; !params[value] && !system {
-				return fmt.Errorf("%s: %q is neither a parameter nor a system secret", field, value)
-			}
+		}
+	}
+
+	if wk.Request.Body == "" {
+		return nil
+	}
+	values, err := BodyStrings(wk.Request.Body)
+	if err != nil {
+		return err
+	}
+	for _, value := range values {
+		if !bodyName.MatchString(value) {
+			continue
+		}
+		if err := declared("body", value); err != nil {
+			return err
 		}
 	}
 
